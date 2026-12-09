@@ -5,7 +5,7 @@ import { holdingFields } from "@/lib/form-fields";
 import { money } from "@/lib/finance";
 import { Heading } from "@/components/finance-view";
 import { DemoSection } from "@/components/demo-section";
-import { AllocationChart } from "@/components/charts";
+import { AllocationChart } from "@/components/deferred-charts";
 import {
   FinancialAmount,
   PerformanceBadge,

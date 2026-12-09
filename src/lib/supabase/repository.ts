@@ -14,9 +14,30 @@ import { getPlanning, allRows } from "./planning-repository";
 import { portfolioSummary, budgetProgress } from "@/lib/planning";
 import { todayISO } from "@/lib/goals";
 import type { AccountRow, CategoryRow, TransactionRow } from "./database.types";
+async function getTransactions(
+  client: Awaited<ReturnType<typeof requireUser>>["client"],
+  userId: string,
+) {
+  const transactions: TransactionRow[] = [];
+  // Supabase's default row limit must never silently truncate financial totals.
+  for (let start = 0; ; start += 500) {
+    const { data, error } = await client
+      .from("transactions")
+      .select("*")
+      .eq("user_id", userId)
+      .order("occurred_on", { ascending: false })
+      .order("id")
+      .range(start, start + 499);
+    if (error) throw new Error("Tranzacțiile nu au putut fi încărcate.");
+    transactions.push(...data);
+    if (data.length < 500) break;
+  }
+  return transactions;
+}
+
 export async function getLedger(next = "/") {
   const { client, user } = await requireUser(next);
-  const [a, c, transfers, loans] = await Promise.all([
+  const [a, c, transfers, loans, transactions] = await Promise.all([
     allRows<AccountRow>((f, t) =>
       client
         .from("accounts")
@@ -53,22 +74,8 @@ export async function getLedger(next = "/") {
         .order("id")
         .range(f, t),
     ),
+    getTransactions(client, user.id),
   ]);
-
-  const transactions: TransactionRow[] = [];
-  // Supabase's default row limit must never silently truncate financial totals.
-  for (let start = 0; ; start += 500) {
-    const { data, error } = await client
-      .from("transactions")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("occurred_on", { ascending: false })
-      .order("id")
-      .range(start, start + 499);
-    if (error) throw new Error("Tranzacțiile nu au putut fi încărcate.");
-    transactions.push(...data);
-    if (data.length < 500) break;
-  }
   return { accounts: a, categories: c, transactions, transfers, loans, user };
 }
 export async function getUserFinance() {
@@ -95,6 +102,10 @@ export async function getUserFinance() {
     ledger.loans,
   );
   const portfolio = portfolioSummary(planning.holdings);
+  const mdlTransactions = transactionsInCurrency(
+    ledger.accounts,
+    ledger.transactions,
+  );
   const names = new Map(ledger.categories.map((c) => [c.id, c.name]));
   return {
     ...data,
@@ -138,7 +149,7 @@ export async function getUserFinance() {
         amount: ((r.kind === "income" ? 1 : -1) * r.amount_minor) / 100,
       })),
     expenseDistribution: financialReport(
-      transactionsInCurrency(ledger.accounts, ledger.transactions),
+      mdlTransactions,
       ledger.categories,
       currentMonth() + "-01",
       todayISO(),
@@ -165,11 +176,7 @@ export async function getUserFinance() {
       .filter((b) => b.month_start.startsWith(todayISO().slice(0, 7)))
       .map((b) => ({
         name: names.get(b.category_id) || "Categorie",
-        spent:
-          budgetProgress(
-            b,
-            transactionsInCurrency(ledger.accounts, ledger.transactions),
-          ).spent / 100,
+        spent: budgetProgress(b, mdlTransactions).spent / 100,
         limit: b.limit_minor / 100,
       })),
   };

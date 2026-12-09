@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "./ui/card";
 import { Button } from "./ui/button";
-import { CashChart, AllocationChart } from "./charts";
+import { CashChart, AllocationChart } from "./deferred-charts";
 import { money } from "@/lib/finance";
 import type { FinanceData } from "@/types/finance";
 export function Heading({

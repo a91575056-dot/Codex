@@ -1,4 +1,4 @@
-import { ExpenseChart, SavingsChart } from "@/components/charts";
+import { ExpenseChart, SavingsChart } from "@/components/deferred-charts";
 import { ChartCard } from "@/components/financial-ui";
 import { transactionsInCurrency } from "@/lib/currency";
 import { supabaseConfig } from "@/lib/supabase/config";

@@ -5,9 +5,10 @@ test("dashboard, all navigation destinations and demo export", async ({
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: "Bună, Alex" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bună, Alex" })).toBeVisible();
+  await page
+    .getByRole("heading", { name: "Flux de numerar", exact: true })
+    .scrollIntoViewIfNeeded();
   await expect(page.locator(".recharts-surface").first()).toBeVisible();
   const sections = [
     ["Tranzacții", "/transactions"],

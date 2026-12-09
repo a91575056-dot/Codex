@@ -1,4 +1,4 @@
-import { ExpenseChart, AllocationChart } from "./charts";
+import { ExpenseChart, AllocationChart } from "./deferred-charts";
 import {
   ChartCard,
   FinancialAmount,
@@ -97,7 +97,7 @@ export function ConnectedDashboard({ data }: { data: FinanceData }) {
         title="Finanțele tale"
         description="Conturile MDL și EUR sunt afișate separat, fără conversie valutară."
       />
-      <div className="lab-actions mb-6">
+      <div className="dashboard-quick-actions">
         <Button asChild>
           <Link href="/transactions?create=income#transaction-form">
             <ArrowDownLeft /> Adaugă venit
