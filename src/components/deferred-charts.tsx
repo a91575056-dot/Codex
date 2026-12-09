@@ -5,18 +5,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { FinanceData } from "@/types/finance";
 
 const ChartPlaceholder = () => (
-  <div
-    className="chart-canvas chart-placeholder"
-    role="status"
-    aria-label="Se încarcă graficul"
-  />
+  <div className="chart-canvas chart-placeholder" aria-hidden="true" />
 );
 const RingPlaceholder = () => (
-  <div
-    className="donut chart-placeholder"
-    role="status"
-    aria-label="Se încarcă graficul"
-  />
+  <div className="donut chart-placeholder" aria-hidden="true" />
 );
 
 const Cash = dynamic(
