@@ -12,6 +12,7 @@ export type EnvelopePlan = {
   currency: "MDL" | "EUR";
   enabled: boolean;
   start_on: string;
+  reconciled_on?: string | null;
   created_at: string;
 };
 export type EnvelopeRule = {
@@ -24,6 +25,8 @@ export type EnvelopeRule = {
   basis_points: number;
   sort_order: number;
   is_fallback: boolean;
+  reconciliation_minor?: number;
+  reconciled_on?: string | null;
 };
 export type EnvelopeFunding = {
   transaction_id: string;
@@ -46,6 +49,7 @@ export type EnvelopeBalance = {
   percent: number;
   funded: number;
   spent: number;
+  reconciliation?: number;
   available: number;
   enabled: boolean;
   isFallback: boolean;
@@ -125,6 +129,10 @@ export function envelopeBalances(
           .map((f) => f.amount_minor),
       );
       const spent = safeTotal(spending.get(rule.id) || []);
+      const reconciliation =
+        rule.reconciled_on && rule.reconciled_on <= today
+          ? (rule.reconciliation_minor ?? 0)
+          : 0;
       return {
         id: rule.id,
         plan_id: plan.id,
@@ -134,7 +142,8 @@ export function envelopeBalances(
         percent: rule.basis_points / 100,
         funded,
         spent,
-        available: safeTotal([funded, -spent]),
+        ...(reconciliation ? { reconciliation } : {}),
+        available: safeTotal([funded, -spent, reconciliation]),
         enabled: plan.enabled,
         isFallback: rule.is_fallback,
       };

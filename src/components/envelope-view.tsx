@@ -32,6 +32,9 @@ export function EnvelopeCards({
               {money(b.available / 100, b.currency)}
             </strong>
             <p>Alocat: {money(b.funded / 100, b.currency)}</p>
+            {!!b.reconciliation && (
+              <p>Corecție: {money(b.reconciliation / 100, b.currency)}</p>
+            )}
             <p>
               {b.kind === "investment"
                 ? "Investiții înregistrate"

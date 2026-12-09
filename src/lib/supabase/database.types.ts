@@ -22,6 +22,8 @@ export type AccountRow = {
   name: string;
   currency: "MDL" | "EUR";
   opening_balance_minor: number;
+  reconciliation_minor?: number;
+  reconciled_on?: string | null;
   account_type?: "cash" | "card" | "other";
   created_at: string;
 };
@@ -54,6 +56,7 @@ type Table<Row, Required extends keyof Row> = {
 export type Database = {
   public: {
     Tables: {
+      mdl_reconciliation_permissions: Table<{ user_id: string }, "user_id">;
       widget_devices: Table<WidgetDevice, "user_id" | "name" | "token_hash">;
       loans: Table<
         Loan,
@@ -167,6 +170,16 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      reconcile_mdl: {
+        Args: {
+          p_cash: string;
+          p_card: string;
+          p_expected_cash: number;
+          p_expected_card: number;
+          p_expected_percentages: Record<string, number>;
+        };
+        Returns: boolean;
+      };
       widget_budget_snapshot: { Args: { p_token: string }; Returns: unknown };
       record_loan: {
         Args: {

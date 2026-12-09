@@ -101,3 +101,35 @@ export async function confirmInvestment(
       "Investiție înregistrată. Bugetul se alimentează din nou la următoarea încasare.",
   };
 }
+
+export async function reconcileMdl(
+  preview: {
+    cash: string;
+    card: string;
+    cashBalance: number;
+    cardBalance: number;
+    percentages: Record<string, number>;
+  },
+  _state: EnvelopeState,
+  form: FormData,
+): Promise<EnvelopeState> {
+  if (form.get("confirm") !== "yes")
+    return { error: "Confirmă corecția soldurilor și a disponibilului." };
+  const { client } = await requireUser("/budgets");
+  const { error } = await client.rpc("reconcile_mdl", {
+    p_cash: preview.cash,
+    p_card: preview.card,
+    p_expected_cash: preview.cashBalance,
+    p_expected_card: preview.cardBalance,
+    p_expected_percentages: preview.percentages,
+  });
+  if (error)
+    return {
+      error:
+        error.code === "40001"
+          ? "Datele s-au schimbat. Reîncarcă pagina și verifică soldurile și procentele."
+          : "Corecția nu a putut fi aplicată. Reîncarcă pagina pentru a verifica dacă a fost deja aplicată.",
+    };
+  revalidatePath("/", "layout");
+  return { success: "Corecția MDL a fost aplicată." };
+}

@@ -39,3 +39,13 @@ export async function getEnvelopes(): Promise<EnvelopeSnapshot> {
   ]);
   return { plans, rules, funding };
 }
+
+export async function canReconcileMdl() {
+  const { client, user } = await requireUser("/budgets");
+  const { data } = await client
+    .from("mdl_reconciliation_permissions")
+    .select("user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  return !!data;
+}

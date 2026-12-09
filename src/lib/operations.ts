@@ -91,6 +91,9 @@ export function accountBalance(
 ) {
   return safeTotal([
     account.opening_balance_minor,
+    account.reconciled_on && account.reconciled_on <= today
+      ? (account.reconciliation_minor ?? 0)
+      : 0,
     loanAccountDelta(loans, account.id, today),
     ...transactions
       .filter((t) => t.account_id === account.id && t.occurred_on <= today)

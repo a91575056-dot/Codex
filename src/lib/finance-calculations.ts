@@ -51,8 +51,11 @@ export function calculateFinance(
     month: "2-digit",
     day: "2-digit",
   }).format(now);
-  for (const account of accounts)
+  for (const account of accounts) {
     balanceMinor += BigInt(loanAccountDelta(loans, account.id, today));
+    if (account.reconciled_on && account.reconciled_on <= today)
+      balanceMinor += BigInt(account.reconciliation_minor ?? 0);
+  }
   for (const t of rows) {
     if (t.occurred_on > today) continue;
     const signed =

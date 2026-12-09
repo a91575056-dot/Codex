@@ -1,6 +1,12 @@
 import Link from "next/link";
-import { getEnvelopes } from "@/lib/supabase/envelope-repository";
-import { envelopeBalances } from "@/lib/envelopes";
+import {
+  canReconcileMdl,
+  getEnvelopes,
+} from "@/lib/supabase/envelope-repository";
+import { accountBalance } from "@/lib/operations";
+import { MdlReconciliationForm } from "@/components/mdl-reconciliation-form";
+import { reconcileMdl } from "./actions";
+import { envelopeBalances, splitIncome } from "@/lib/envelopes";
 import { StartEnvelopes } from "@/components/envelope-forms";
 import { EnvelopeCards } from "@/components/envelope-view";
 import { transactionsInCurrency } from "@/lib/currency";
@@ -17,6 +23,8 @@ import { DemoSection } from "@/components/demo-section";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ResourceForm, DeleteResource } from "@/components/resource-form";
+const correctionTargetMinor = 1_351_500;
+
 export const instant = false;
 export default async function BudgetsPage({
   searchParams,
@@ -29,10 +37,11 @@ export default async function BudgetsPage({
   const params = await searchParams;
   const parsed = monthSchema.safeParse(params.month || todayISO().slice(0, 7));
   const month = parsed.success ? parsed.data : todayISO().slice(0, 7);
-  const [ledger, planning, envelopes] = await Promise.all([
+  const [ledger, planning, envelopes, allowCorrection] = await Promise.all([
     getLedger(),
     getPlanning(),
     getEnvelopes(),
+    canReconcileMdl(),
   ]);
   const balances = envelopeBalances(
     envelopes,
@@ -40,6 +49,53 @@ export default async function BudgetsPage({
     ledger.categories,
     ledger.transactions,
   );
+  const mdlPlan = envelopes.plans.find((plan) => plan.currency === "MDL");
+  const mdlRules = envelopes.rules.filter(
+    (rule) => rule.plan_id === mdlPlan?.id,
+  );
+  const cash = ledger.accounts.filter(
+    (a) => a.currency === "MDL" && a.account_type === "cash",
+  );
+  const card = ledger.accounts.filter(
+    (a) => a.currency === "MDL" && a.account_type === "card",
+  );
+  const currentBalances =
+    allowCorrection && cash.length === 1 && card.length === 1
+      ? {
+          cash: cash[0].id,
+          card: card[0].id,
+          cashBalance: accountBalance(
+            cash[0],
+            ledger.transactions,
+            ledger.transfers,
+            todayISO(),
+            ledger.loans,
+          ),
+          cardBalance: accountBalance(
+            card[0],
+            ledger.transactions,
+            ledger.transfers,
+            todayISO(),
+            ledger.loans,
+          ),
+        }
+      : null;
+  const correction =
+    currentBalances &&
+    mdlPlan &&
+    !mdlPlan.reconciled_on &&
+    mdlPlan.start_on <= todayISO() &&
+    mdlRules.reduce((total, rule) => total + rule.basis_points, 0) === 10000
+      ? {
+          ...currentBalances,
+          percentages: Object.fromEntries(
+            mdlRules.map((rule) => [rule.id, rule.basis_points]),
+          ),
+        }
+      : null;
+  const targetShares = correction
+    ? splitIncome(correctionTargetMinor, mdlRules)
+    : null;
   const budgets = planning.budgets.filter((b) =>
     b.month_start.startsWith(month),
   );
@@ -80,6 +136,58 @@ export default async function BudgetsPage({
               balances={balances.filter((b) => b.plan_id === plan.id)}
               accounts={ledger.accounts}
             />
+            <p>
+              Total disponibil:{" "}
+              {money(
+                safeTotal(
+                  balances
+                    .filter((balance) => balance.plan_id === plan.id)
+                    .map((balance) => balance.available),
+                ) / 100,
+                plan.currency,
+              )}
+            </p>
+            {plan.currency === "MDL" && plan.reconciled_on && (
+              <>
+                <p>Corecția MDL a fost aplicată la {plan.reconciled_on}.</p>
+                {currentBalances && (
+                  <p>
+                    Solduri curente · Cash{" "}
+                    {money(currentBalances.cashBalance / 100)}
+                    {" · "}Card {money(currentBalances.cardBalance / 100)}
+                  </p>
+                )}
+              </>
+            )}
+            {plan.currency === "MDL" && correction && targetShares && (
+              <details className="goal-detail">
+                <summary>Corecție unică MDL</summary>
+                <p>
+                  Cash ({cash[0].name}): {money(correction.cashBalance / 100)} →{" "}
+                  {money(0)}
+                </p>
+                <p>
+                  Card ({card[0].name}): {money(correction.cardBalance / 100)} →{" "}
+                  {money(correctionTargetMinor / 100)}
+                </p>
+                <ul>
+                  {mdlRules.map((rule) => (
+                    <li key={rule.id}>
+                      {names.get(rule.category_id)} ({rule.basis_points / 100}%)
+                      {" · "}
+                      {money(targetShares[rule.id] / 100)}
+                    </li>
+                  ))}
+                </ul>
+                <p>
+                  Total disponibil după corecție:{" "}
+                  {money(correctionTargetMinor / 100)}
+                </p>
+                <MdlReconciliationForm
+                  action={reconcileMdl.bind(null, correction)}
+                />
+              </details>
+            )}
             <Link className="text-link" href="/settings#budget-percentages">
               Modifică procentele pentru {plan.currency} în Setări
             </Link>
