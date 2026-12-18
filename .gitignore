@@ -5,3 +5,4 @@ scratch/
 .env*
 playwright-report/
 test-results/
+generated_images/

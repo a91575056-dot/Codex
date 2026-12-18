@@ -22,6 +22,7 @@ try {
     if (!r.ok() && r.status() !== 304) errors.push(r.url())
   })
   await page.goto(url)
+  await page.locator('#loading').waitFor({ state: 'detached' })
   const button = (id) => page.locator('[data-do="' + id + '"]').last()
   const tap = async (...ids) => {
     for (const id of ids) await button(id).tap()
@@ -30,11 +31,13 @@ try {
   const reload = async () => {
     const before = await state()
     await page.reload()
+    await page.locator('#loading').waitFor({ state: 'detached' })
     assert.deepEqual(await state(), before)
   }
   const capture = async (name) => {
+    await page.locator('#stage:not([data-activity])').waitFor()
     await page.evaluate(() => document.fonts.ready)
-    await page.waitForTimeout(450)
+    await page.waitForTimeout(1100)
     await page.screenshot({ path: 'screenshots/' + name + '.png' })
   }
   async function layout(width, height) {
@@ -83,6 +86,7 @@ try {
   assert.equal((await state()).cash, 24)
   for (const size of sizes) await layout(...size)
   await capture('02-cerere')
+  await page.locator('article').waitFor()
   await tap('loaf', 'mix')
   await reload()
   await tap('bake', 'sell')
@@ -92,6 +96,10 @@ try {
   await tap('mark1', 'assign')
   assert.deepEqual((await state()).routine, ['mix', 'bake'])
   for (const size of sizes) await layout(...size)
+  await layout(1180, 820)
+  await capture('07-tableta-orizontal')
+  await layout(390, 844)
+  await capture('08-echipa')
   await layout(844, 390)
   await capture('04-orizontal')
   await layout(820, 1180)
@@ -106,6 +114,7 @@ try {
   assert.equal((await state()).best[3], 16)
   await layout(390, 844)
   await capture('06-profit')
+  await page.locator('article').waitFor()
   await tap('another', 'cake', 'mix', 'bake', 'sell', 'mix', 'bake', 'sell')
   await reload()
   assert.deepEqual((await state()).best, { 2: 15, 3: 16 })
@@ -133,7 +142,9 @@ try {
   await tap('settings', 'reset', 'close', 'settings', 'reset', 'erase')
   assert.equal((await state()).cash, 20)
   assert.deepEqual(errors, [])
-  console.log('Playwright Chromium OK · 9 dimensiuni · 2 scenarii · 2 moduri · reluare · 6 capturi')
+  console.log(
+    'Playwright Chromium OK · 10 dimensiuni · 2 scenarii · 2 moduri · reluare · 8 capturi',
+  )
 } finally {
   await browser?.close()
   server.httpServer.close()

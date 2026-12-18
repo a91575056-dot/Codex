@@ -8,11 +8,13 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --import tsx --test tests/*.test.ts",
-    "test:ui": "node tests/ui.mjs"
+    "test:ui": "node tests/ui.mjs",
+    "test:scene": "node tests/interactions.mjs"
   },
   "dependencies": {
     "@fontsource/baloo-2": "^5.3.1",
-    "@fontsource/nunito": "^5.3.1"
+    "@fontsource/nunito": "^5.3.1",
+    "pixi.js": "^8.24.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

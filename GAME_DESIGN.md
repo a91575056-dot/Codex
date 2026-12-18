@@ -29,3 +29,11 @@ La fiecare pas lucrezi la un post sau aștepți. Ucenicul repetă rutina în par
 **Exemplu.** La trei comenzi, predă frământarea și coacerea. Așteaptă de două ori. Vinde la pașii 3, 5 și 7, așteptând între vânzări. La două comenzi, alege tortul și execută de două ori rețeta completă a pâinii.
 
 La o nouă provocare păstrezi banii și recordurile pe cerere. Reluarea unei provocări neterminate anulează tranzacțiile acelei încercări. Jocul nu avansează în absența ta.
+
+## V2 · Brutăria Soarelui
+
+Prima atingere poate fi chiar pe masă. Săgeata și cercul luminos arată următorul post în tutorial și în demonstrație. O atingere pe brutar explică prioritatea sa. Cu aluatul pregătit poți atinge porția de pe masă și poți alege coacerea. Pâinea de pe tejghea se inspectează la fel. Clientul afișează comanda într-un balon. Cu pâine în stoc, atingerea clientului încasează direct vânzarea. Fără pâine, clientul arată ce lipsește.
+
+Mira intră la instruire. Atinge personajul ca să vezi rutina și operația curentă. În tură poți cheltui un pas de așteptare chiar din fișa ei. Dacă nu are resurse, Mira va reîncerca. Verifică stocul înainte să alegi. Comenzile rapide din partea de jos sau din lateral oferă aceleași acțiuni fără precizia necesară pentru a atinge obiecte mici.
+
+Operația acceptată se salvează imediat. Până la finalul gestului, comenzile următoare sunt blocate pentru a preveni dublarea accidentală. În modul de mișcare redusă, personajele ajung direct la posturi și timpul până la următoarea acțiune scade. Orice diferență de viteză a randării lasă rezultatul economic identic.
