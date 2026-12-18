@@ -1,0 +1,7 @@
+dist/
+node_modules/
+scratch/
+.vercel/
+.env*
+playwright-report/
+test-results/
