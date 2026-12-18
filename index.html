@@ -3,22 +3,41 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#392034" />
+    <meta name="theme-color" content="#6d3424" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <title>Schimbul de ieri · Franciza</title>
+    <link rel="preload" href="/atelier.webp" as="image" />
+    <link rel="preload" href="/cast.webp" as="image" />
+    <link rel="icon" href="data:," />
+    <title>Schimbul de ieri · Brutăria Soarelui</title>
   </head>
   <body>
     <main id="game" aria-label="Schimbul de ieri · Franciza">
-      <header id="hud"></header>
-      <section id="world" aria-label="Brutăria">
-        <canvas id="scene" width="240" height="240" aria-hidden="true"></canvas>
-        <div id="targets"></div>
-        <div id="fx"></div>
+      <section id="world" aria-label="Brutăria Soarelui">
+        <div id="viewport">
+          <div id="stage">
+            <canvas id="scene" aria-hidden="true"></canvas>
+            <canvas id="effects" aria-hidden="true"></canvas>
+            <div id="targets"></div>
+            <div id="cast-targets"></div>
+            <div id="fx"></div>
+          </div>
+        </div>
       </section>
-      <div id="stock"></div>
-      <div id="guide" aria-live="polite"></div>
-      <nav id="actions" aria-label="Acțiuni"></nav>
+      <div id="bar">
+        <header id="hud"></header>
+        <div id="canopy"></div>
+      </div>
+      <div id="dock">
+        <div id="brand"></div>
+        <div id="stock"></div>
+        <div id="guide" aria-live="polite"></div>
+        <nav id="actions" aria-label="Acțiuni"></nav>
+      </div>
       <div id="overlay" hidden></div>
+      <div id="loading" role="status">
+        <div class="art hat"></div>
+        Se încălzește cuptorul…
+      </div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -18,10 +18,12 @@
 
 Pentru o problemă notează modelul dispozitivului, versiunea sistemului, orientarea, cererea, rutina și secvența de pași. Evită ștergerea datelor site-ului înainte de verificarea reluării.
 
-## Versiune publicată
+## Versiuni și teste V2
 
-[Joacă în Safari](https://schimbul-de-ieri-demo.vercel.app/) · [Capturi Playwright](screenshots/)
+[Joacă V2](https://brutaria-soarelui-v2.vercel.app/) · [Joacă V1](https://schimbul-de-ieri-demo.vercel.app/) · [Comparație și rezultate](docs/QA_V2.md)
 
-Proiectul Vercel dedicat găzduiește conținutul static din `dist/`. Publicarea inițială este manuală. Un commit nou în GitHub nu actualizează automat adresa. La o eventuală conectare a repository-ului în Vercel, folosește rădăcina proiectului, Node.js 24, presetarea Vite, `npm ci`, `npm run build` și directorul `dist`. Nu sunt necesare variabile secrete.
+Ambele site-uri sunt publicări statice manuale ale directoarelor `dist/`, în proiecte Vercel diferite. Un commit nu actualizează automat site-ul. V2 folosește aceeași schemă și cheia `franciza-v1`. Browserul separă stocarea între domenii. Nu șterge datele V1 pentru a încerca V2.
 
-Pentru testele interfeței, după compilare, folosește `npx playwright install chromium` dacă sistemul nu are deja Chromium. Poți indica executabilul existent prin `CHROMIUM_PATH`. Verificarea locală a inclus opt teste de domeniu și o sesiune tactilă Playwright în Chromium la nouă dimensiuni de ecran. Comanda `npm run test:ui` regenerează cele șase capturi. Pe dispozitive Apple, verifică separat sunetul, zonele sigure, barele dinamice Safari și reluarea după suspendare. Interfața folosește unități CSS de container disponibile în Safari 16 și versiunile ulterioare.
+După `npm run build`, folosește `npx playwright install chromium` dacă nu ai Chromium. Poți indica executabilul prin `CHROMIUM_PATH`. Rulează `npm run test:ui` și `npm run test:scene`. Prima suită regenerează imaginile 01–08. A doua folosește Chromium cu WebGL și apoi fără WebGL, regenerează imaginile 09–11 și raportează frecvența desenării efectelor. Pe iPhone și iPad verifică suplimentar sunetul activat prin atingere, zonele sigure, bara dinamică Safari și reluarea după suspendare.
+
+Pentru proba directă, apasă brutarul, verifică produsele de pe masă și tejghea, apoi apasă clientul cu pâinea în stoc. Alege instruirea. Atinge-o pe Mira pentru a verifica pasul curent. În timpul unei acțiuni, apasă din nou și verifică dacă încasarea sau cheltuiala apare o singură dată.

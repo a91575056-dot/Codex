@@ -16,7 +16,8 @@ import {
   type Game,
 } from './engine'
 import { encode, decode } from './save'
-import { update } from './scene'
+import { play, setAudio } from './audio'
+import { update, busy, init } from './scene'
 import { item as icon } from './items'
 
 const el = (id: string) => document.getElementById(id)!
@@ -39,35 +40,12 @@ function write(k: string, v: string) {
 }
 let game = decode(read(key)),
   sound = read('sound') !== 'off'
-let audio: AudioContext | undefined
-function ping(good = true, sale = false) {
-  if (!sound) return
-  try {
-    audio ??= new AudioContext()
-    void audio.resume()
-    const ac = audio
-    const notes = !good ? [175] : sale ? [523, 659, 784, 1047] : [523, 784]
-    notes.forEach((f, i) => {
-      const o = ac.createOscillator(),
-        v = ac.createGain(),
-        t = ac.currentTime + 0.075 * i
-      o.type = good ? 'sine' : 'triangle'
-      o.frequency.value = f
-      v.gain.setValueAtTime(0.09, t)
-      v.gain.exponentialRampToValueAtTime(0.0001, t + 0.19)
-      o.connect(v).connect(ac.destination)
-      o.start(t)
-      o.stop(t + 0.21)
-    })
-  } catch {
-    /* play silently when audio is unavailable */
-  }
-}
+setAudio(sound)
 const names = { mix: 'Frământă', bake: 'Coace', sell: 'Vinde', wait: 'Așteaptă' }
 const tips = [
-  'Atinge masa cu făină pentru a pregăti aluatul.',
-  'Pune aluatul în cuptorul încins.',
-  'Pâinea e gata! Atinge tejgheaua ca să o vinzi.',
+  'Atinge bolul de pe masa cu făină.',
+  'Atinge cuptorul cu lemne.',
+  'Atinge tejgheaua sau clientul.',
 ]
 const title = ['Pregătește aluatul', 'Coace pâinea', 'Servește clientul']
 const profit = () => game.revenue - game.costs
@@ -77,7 +55,8 @@ const btn = (id: string, label: string, style = '', extra = '') =>
 const toggle = (id: string, label: string, on: boolean) =>
   btn(id, label, on ? 'chosen' : '', 'aria-pressed="' + on + '"')
 const close = btn('close', icon('close'), 'close', 'aria-label="Închide"')
-let panel: '' | 'settings' | 'reset' | 'ledger' = ''
+let panel: '' | 'settings' | 'reset' | 'ledger' | 'mira' | 'chef' | 'customer' | 'bread' | 'dough' =
+  ''
 let selected = [0, 1],
   error = '',
   timer = 0
@@ -107,22 +86,32 @@ function render() {
     btn('settings', icon('gear'), 'round', 'aria-label="Setări"')
   el('targets').innerHTML =
     RECIPE.map((j) =>
-      btn(j, j === job ? icon('arrow') : '', 'spot ' + j, 'aria-label="' + names[j] + ' la post"'),
+      btn(
+        j,
+        j === job ? icon('arrow') : '',
+        'spot ' + j + (j === job ? ' focus' : ''),
+        'aria-label="' + names[j] + ' la post"',
+      ),
     ).join('') +
-    '<div class="order">' +
-    icon('bread') +
-    (shift ? '×' + (g.demand - g.sold) : '') +
-    '</div>'
+    (g.dough
+      ? btn(
+          'dough',
+          icon('dough') + '<b>' + g.dough + '</b>',
+          'batch raw',
+          'aria-label="Verifică aluatul"',
+        )
+      : '') +
+    (g.bread
+      ? btn(
+          'bread',
+          icon('bread') + '<b>' + g.bread + '</b>',
+          'batch ready',
+          'aria-label="Verifică pâinea"',
+        )
+      : '')
   el('stock').innerHTML =
-    '<span>' +
-    icon('dough') +
-    'Aluat <b>' +
-    g.dough +
-    '</b></span><span>' +
-    icon('bread') +
-    'Pâine <b>' +
-    g.bread +
-    '</b></span>' +
+    btn('dough', icon('dough') + 'Aluat <b>' + g.dough + '</b>') +
+    btn('bread', icon('bread') + 'Pâine <b>' + g.bread + '</b>') +
     btn('ledger', icon('coin') + 'Profit <b>' + signed(profit()) + '</b>')
   let heading = title[done] || 'Brutăria ta',
     detail = tips[done] || ''
@@ -141,7 +130,7 @@ function render() {
     if (h) {
       const will = turn(g, 'wait').helper
       detail =
-        'Mira: ' +
+        'Mira · ' +
         names[h] +
         '. ' +
         (!will
@@ -166,7 +155,7 @@ function render() {
   ).join('')
   el('guide').innerHTML =
     '<aside>' +
-    icon(training && g.mode === 'record' ? 'record' : shift ? 'bread' : 'book') +
+    icon(training ? 'hat' : shift ? 'bell' : 'book') +
     '</aside><section><div class="caption"><strong>' +
     heading +
     '</strong><div class="dots">' +
@@ -182,8 +171,10 @@ function render() {
     .map((j) =>
       btn(
         j,
-        icon(j) +
-          '<span>' +
+        '<span class="gem">' +
+          icon(j) +
+          '</span>' +
+          '<span class="label">' +
           names[j] +
           '</span><small>' +
           (j === 'wait' ? '1 pas' : (j === 'sell' ? '+6' : '−1') + icon('coin')) +
@@ -209,7 +200,7 @@ function renderPanel() {
   if (panel === 'settings') {
     body =
       close +
-      '<h2>Schimbul de ieri</h2><p>Franciza · Brutăria</p><p>O pâine costă 2 monede și se vinde cu 6. Fiecare acțiune consumă un pas. Mira lucrează simultan, din stocul de la începutul pasului. La același post, ai prioritate.</p>' +
+      '<h2>Schimbul de ieri</h2><p>Brutăria Soarelui</p><p>O pâine costă 2 monede și se vinde cu 6. Fiecare acțiune consumă un pas. Mira lucrează simultan, din stocul de la începutul pasului. La același post, ai prioritate.</p>' +
       btn('scenario', 'Alege provocarea', 'wide') +
       '<small>Se anulează doar runda în curs.</small>' +
       btn('reset', 'Reia jocul de la zero', 'link') +
@@ -234,9 +225,63 @@ function renderPanel() {
       g.best['3'] +
       '</p>' +
       btn('close', 'Înapoi la lucru', 'wide')
+  } else if (panel === 'chef' || panel === 'mira') {
+    const mira = panel === 'mira',
+      step = g.routine[g.cursor]
+    const routine = g.routine.length
+      ? g.routine
+          .map((j, i) => (i === g.cursor ? '<b class="next">' + names[j] + '</b>' : names[j]))
+          .join(' → ')
+      : 'Urmăresc cum faci pâinea.'
+    body =
+      close +
+      '<div class="medal">' +
+      icon(mira ? 'pin' : 'hat') +
+      '</div><h2>' +
+      (mira ? 'Mira · Ucenică' : 'Brutarul') +
+      '</h2><p>' +
+      (mira
+        ? routine
+        : 'Atinge masa, cuptorul sau tejgheaua. Tu ai prioritate dacă Mira alege același post.') +
+      '</p>'
+    if (mira && step)
+      body +=
+        '<p>' +
+        (turn(g, 'wait').helper
+          ? 'La următorul pas, Mira poate lucra.'
+          : 'Mira are nevoie de ajutor. Verifică stocul înainte să aștepți.') +
+        '</p>' +
+        btn('wait', 'Las-o pe Mira să lucreze', 'wide')
+    else body += btn('close', 'La lucru', 'wide')
+  } else if (panel === 'dough' || panel === 'bread' || panel === 'customer') {
+    const product = panel === 'dough' ? 'dough' : 'bread'
+    const amount = g[product]
+    const needed = g.phase === 'shift' ? g.demand - g.sold : 1
+    const job =
+      product === 'dough' ? (amount ? 'bake' : 'mix') : g.bread ? 'sell' : g.dough ? 'bake' : 'mix'
+    body =
+      close +
+      '<div class="medal">' +
+      icon(product) +
+      '</div><h2>' +
+      (panel === 'customer'
+        ? 'Comanda clientului'
+        : product === 'bread'
+          ? 'Pâine proaspătă'
+          : 'Aluat') +
+      '</h2><p>' +
+      (panel === 'customer'
+        ? 'O pâine, te rog! Mai ai ' + needed + (needed === 1 ? ' comandă.' : ' comenzi.')
+        : 'În stoc · ' + amount) +
+      '</p><p>' +
+      (product === 'dough'
+        ? 'Frământarea și coacerea costă câte o monedă.'
+        : 'O pâine aduce 6 monede la vânzare. Costul total este de 2 monede.') +
+      '</p>' +
+      btn(job, names[job], 'wide')
   } else if (g.phase === 'choice') {
     body =
-      '<h2>Ultima comandă</h2><p>Ce alegi azi pentru tura de mâine?</p><h3>Cererea de mâine · 7 pași</h3><div class="switch">' +
+      '<h2>Ultima comandă</h2><p>Pregătește tura de mâine.</p><h3>Cererea de mâine · 7 pași</h3><div class="switch">' +
       toggle('two', '2 pâini', g.demand === 2) +
       toggle('three', '3 pâini', g.demand === 3) +
       '</div><h3>Cum o instruiești pe Mira?</h3><div class="switch">' +
@@ -317,7 +362,7 @@ function renderPanel() {
   const dialog = el('overlay')
   dialog.hidden = !body
   dialog.innerHTML = body ? '<article role="dialog" aria-modal="true">' + body + '</article>' : ''
-  for (const id of ['hud', 'targets', 'stock', 'actions']) el(id).inert = !!body
+  for (const id of ['hud', 'targets', 'cast-targets', 'stock', 'actions']) el(id).inert = !!body
 }
 function commit(g: Game, a?: Action, h?: Job | null) {
   clearTimeout(timer)
@@ -325,18 +370,38 @@ function commit(g: Game, a?: Action, h?: Job | null) {
   error = ''
   panel = ''
   write(key, encode(game))
-  update(game, a, h)
-  render()
+  if (!a) {
+    update(game)
+    render()
+    return
+  }
+  el('overlay').hidden = true
+  el('overlay').replaceChildren()
+  for (const id of ['hud', 'targets', 'stock', 'actions', 'cast-targets']) {
+    el(id).inert = false
+    el(id)
+      .querySelectorAll('button')
+      .forEach((button) => (button.disabled = true))
+  }
+  update(game, a, h, () => {
+    if (game.phase === 'result') play('win')
+    render()
+    el('cast-targets')
+      .querySelectorAll('button')
+      .forEach((button) => (button.disabled = false))
+  })
 }
 el('game').addEventListener('click', (e) => {
-  const id = (e.target as Element).closest('button')?.dataset.do
-  if (!id) return
+  let id = (e.target as Element).closest('button')?.dataset.do
+  if (id === 'customer' && game.bread) id = 'sell'
+  if (!id || busy()) return
   const g = game
   if (['mix', 'bake', 'sell', 'wait'].includes(id)) {
     const a = id as Action,
       r = turn(g, a)
     if (r.error) {
-      ping(false)
+      play('error')
+      panel = ''
       error = r.error
       render()
       clearTimeout(timer)
@@ -346,7 +411,7 @@ el('game').addEventListener('click', (e) => {
       }, 1800)
       return
     }
-    ping(true, a === 'sell' || r.helper === 'sell')
+    play(a === 'wait' ? 'wait' : 'tap')
     if (r.game.phase === 'assign') selected = [0, 1]
     commit(r.game, a, r.helper)
     return
@@ -354,12 +419,23 @@ el('game').addEventListener('click', (e) => {
   if (id === 'sound') {
     sound = !sound
     write('sound', sound ? 'on' : 'off')
-    ping()
+    setAudio(sound)
+    play('tap')
     render()
     return
   }
-  ping()
-  if (id === 'settings' || id === 'reset' || id === 'ledger') panel = id
+  play(id === 'assign' || id === 'loaf' || id === 'cake' ? 'start' : 'tap')
+  if (
+    id === 'settings' ||
+    id === 'reset' ||
+    id === 'ledger' ||
+    id === 'chef' ||
+    id === 'mira' ||
+    id === 'customer' ||
+    id === 'bread' ||
+    id === 'dough'
+  )
+    panel = id
   if (id === 'close') panel = ''
   if (id === 'erase') return commit(start())
   if (id === 'scenario' || id === 'repeat' || id === 'another')
@@ -390,5 +466,15 @@ el('game').addEventListener('click', (e) => {
     )
   renderPanel()
 })
-update(game)
-render()
+el('brand').innerHTML = icon('wheat') + 'Brutăria Soarelui' + icon('wheat')
+el('canopy').innerHTML = '<i></i>'.repeat(11)
+init(game)
+  .then(() => {
+    render()
+    el('loading').remove()
+  })
+  .catch((e) => {
+    console.error(e)
+    el('loading').innerHTML = 'Nu s-a încărcat brutăria. <button class="wide">Reîncarcă</button>'
+    el('loading').querySelector('button')!.onclick = () => location.reload()
+  })
