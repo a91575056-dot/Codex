@@ -1,66 +1,53 @@
-# MIEZ · Schimbul de ieri V3
+# MIEZ · Strada Teilor
 
-[Joacă în browser](https://miez-studio-v3.vercel.app/) · [Economie și progres](docs/ECONOMY_V3.md) · [Teste și capturi](docs/QA_V3.md) · [Modele și licențe](docs/ASSETS_V3.md) · [Unity pe Windows](unity/README.md)
+[**Joacă V4 în browser**](https://miez-tei-v4.vercel.app/) · [Comparație V3/V4 și raport tehnic](docs/QA_V4.md) · [Reguli și economie](docs/ECONOMY_V4.md) · [Modele, surse și licențe](docs/RESEARCH_V4.md) · [Evaluare Unity](docs/UNITY_V4.md)
 
-Condu o brutărie de pe Strada Teilor. Începi cu un client, 120 lei și trei posturi de lucru. Înveți o echipă să reproducă o secvență demonstrată de tine, apoi decizi când poți lăsa vânzările pe seama ei pentru a onora un contract sau a cumpăra spațiul.
+Începi dimineața cu 120 lei și o pâine de pregătit. Frămânți, coci și servești. După prima vânzare poți să-i arăți Mirei ce ai făcut și să o lași să repete secvența în timp ce tu mergi la cafeneaua de alături. Dacă vin mai mulți clienți decât poate servi echipa, alegi între o tură nouă, un cuptor mai rapid și o masă la care clienții au mai multă răbdare.
 
-![Brutăria Miez în joc](screenshots/v3/brutarie.jpg)
+![Brutăria și prima comandă](screenshots/v4/brutarie.jpg)
 
-## Prima partidă
-
-1. Deschide [Miez V3](https://miez-studio-v3.vercel.app/) în Safari pe iPhone sau iPad, ori într-un browser modern cu WebGL 2 pe Android sau Windows. Jocul nu cere cont. Începe direct la prima comandă.
-2. Apasă **Frământă**. Personajul merge până la masă și consumă două porții de făină. După terminarea operației apasă **Coace**, apoi **Servește**. Soldul ajunge la 129 lei, dacă nu mai faci alte cheltuieli între timp. Atinge imaginea pâinii pentru lista de comenzi.
-3. În **Echipă**, angajează o persoană. **Transmite demonstrația** copiază ultimele operații în ordinea în care le-ai încheiat. Prima rutină include servirea, deci se poate opri în lipsa unui client care cere pâine. Pentru a produce continuu, începe o înregistrare nouă și demonstrează doar frământarea și coacerea. Rolurile obișnuite urmăresc cererea pe toate rețetele.
-4. În **Depozit** cumperi ingrediente de la trei furnizori. În **Afacere** poți ajusta prețurile și vedea profitul separat de investiții. Un lot acceptat trebuie livrat explicit înainte de termen. Verifică întâi dacă ai destul produs copt după servirea clienților.
-5. Angajează cel puțin o persoană și adună 420 lei disponibili pentru a cumpăra spațiul. Chiria dispare. Salariile, utilitățile și costul mărfii rămân.
-
-| Comandă | Efect |
+| Zori · cafenea | Forma · mobilier |
 |---|---|
-| Atingi podeaua, masa, cuptorul, vitrina sau raftul | Te deplasezi ori deschizi meniul postului. Selectarea unei operații include drumul. |
-| Tragi pe scenă, apropii sau depărtezi două degete | Rotești și înclini camera, respectiv modifici zoomul. Pe desktop poți folosi rotița. Pictograma cu colțuri readuce camera în poziția inițială. |
-| Silueta din dreapta | Comută între mers și alergare. Drumurile lungi pot declanșa automat alergarea. |
-| **Cartier** și **Brutărie** | Ieși la stradă și revii în atelier. Poți explora pe jos și poți primi în continuare comenzi. |
-| **1×** și **2×** | Schimbi viteza timpului economic. La 1×, o zi durează trei minute de joc. |
-| **Pauză** | Schimbi profilul grafic și sunetul, consulți instrucțiunile sau începi altă partidă după confirmare. Orice meniu oprește simularea cât rămâne deschis. |
+| [![Cafeneaua în funcțiune](screenshots/v4/zori.jpg)](screenshots/v4/zori.jpg) | [![Magazinul de mobilă](screenshots/v4/forma.jpg)](screenshots/v4/forma.jpg) |
+| Închiriază sau cumpără. Servește personal ori angajează un barista. | Alege un loc, mută mobilierul și schimbă finisajele brutăriei. |
 
-Salvarea automată este locală, în browserul și la adresa unde joci. După închiderea paginii sau trecerea în fundal timpul de joc nu mai avansează. Dacă ștergi datele site-ului sau închizi o sesiune privată poți pierde progresul. Dispozitivele nu sincronizează salvările. V3 folosește o origine și chei separate de V1 și V2.
+## Prima tură
 
-## Rulare pe Windows și în Codex Cloud
+1. Deschide jocul într-un browser cu WebGL 2. Pe iPhone și iPad folosește Safari. Interfața este în română, fără cont. În **Pauză** poți activa **Contor FPS** sau comuta pe profilul Eco. Valorile de 60 și 30 sunt ținte. Verificările din Cloud au folosit Chromium cu grafică software.
+2. Apasă butonul de lângă prima comandă de trei ori, după fiecare etapă terminată. Urmărește cum se schimbă din **Frământă** în **Coace** și apoi în **Servește**. Soldul ajunge la 129 lei dacă nu faci alte cheltuieli. Apasă imaginea produsului pentru coadă și contract.
+3. Deschide **Echipă** pentru angajare, program, salariu și transmiterea demonstrației. În **Depozit** alegi furnizorul și poți activa reaprovizionarea automată.
+4. În **Cartier**, atinge o clădire pe hartă. Personajul merge până acolo. Atinge podeaua pentru mers liber, trage pentru rotire și înclinare, folosește două degete sau rotița pentru zoom. Butonul de centrare readuce perspectiva inițială. La trecere, așteaptă semnalul verde.
+5. Alege **Afacere → Parteneri** pentru un obiectiv de șapte zile. În **Prețuri** verifică oferta concurenței. Citește [experimentul de preț la Zori](docs/ECONOMY_V4.md#un-experiment-reproductibil) înainte să cheltuiești ultimii bani pe promovare.
 
-Cu [Node.js 24](https://nodejs.org/) și Git instalate, deschide un terminal și rulează
+Meniurile opresc ceasul. Salvarea rămâne în browser pe același dispozitiv și domeniu. Versiunea web nu folosește cont, reclame, cumpărături reale, server de joc sau sincronizare între dispozitive. Datele din fila privată pot dispărea la închidere. O partidă nouă șterge progresul local V4 după confirmare.
+
+## Dezvoltare locală
+
+Ai nevoie de Node.js 24 și npm. Rulează din rădăcina proiectului, pe ramura `feat/miez-next-v4`.
 
 ```sh
-git clone --branch feat/miez-simulator-v3 --single-branch https://github.com/a91575056-dot/Codex.git miez-v3
-cd miez-v3
 npm ci
 npm run dev
 ```
 
-Deschide adresa locală afișată de Vite. Pentru reproducerea verificărilor, din aceeași rădăcină rulează
+Pentru verificare, într-un alt terminal, rulează comenzile de mai jos. Testele de browser folosesc Playwright cu Chromium. Dacă nu există o instalare locală, folosește `npx playwright install chromium`. Poți indica un executabil prin `CHROMIUM_PATH`.
 
 ```sh
 npm test
+npm run test:compat
 npm run build
 npm run test:ui
-node tests/profile3.mjs
+npm run test:visual
+npm run profile
 ```
 
-Ultimele două comenzi cer Chromium. Folosește executabilul din `CHROMIUM_PATH`, instalarea de sistem din Linux sau `npx playwright install chromium`. Testul interfeței citește `dist/`, iar proba de randare pornește Vite separat. Versiunea publicată conține doar fișierele statice din `dist/`, servite la rădăcina site-ului prin HTTPS. Nu sunt necesare chei API, achiziții, un server pentru simulare sau un abonament pentru a juca.
+Versiunea publicabilă se află în `dist/`. Vite copiază numai `public/v4/` din resursele statice. Testele scriu capturi în `test-results/next/` și `test-results/visual4/`. [Raportul](docs/QA_V4.md) explică limitele fiecărei probe.
 
-## Arhitectură și limite
+## Fișiere de lucru
 
-- [Simularea](src/v3/business.ts) deține stocurile, contractele, prețurile, personalul și contabilitatea. [Sesiunea](src/v3/session.ts) rezolvă deplasările, ocuparea posturilor și salvările. [Navigația](src/v3/nav.ts) folosește o grilă cu obstacole, căutare A* și cost suplimentar în apropierea altor persoane.
-- [Interfața](src/v3/main.ts) și [meniurile](src/v3/menu.ts) transmit comenzi. Camera, animațiile, sunetul și viteza de randare nu validează operații economice. [Scena](src/v3/world.ts), [clădirile](src/v3/district.ts), [materialele](src/v3/materials.ts) și [personajele](src/v3/actors.ts) citesc rezultatul simulării.
-- [Fluxul Blender](docs/ASSETS_V3.md) produce două modele editabile și exporturile GLB. [Studiul instrumentelor](docs/TOOLS_V3.md) documentează ce s-a putut verifica în Cloud. [Proiectul Unity URP](unity/README.md) pregătește verificarea importului, materialelor, camerei și animațiilor în Windows. Economia rulează în versiunea web.
-- Această secțiune jucabilă are o singură unitate comercială operabilă. Celelalte magazine contribuie la peisajul cartierului. Vitrina prezintă mostre, iar stocul efectiv apare în meniu. Animațiile folosesc un schelet comun, cu variații de înfățișare și recuzită. Evitarea celorlalte persoane este aproximativă la trecerile înguste.
-- [Planul economic](docs/ECONOMY_V3.md) separă ce se poate juca acum de ipotezele pentru 7 și 30 de zile, extinderea la alte industrii și francizare. Aceste ipoteze necesită teste cu jucători. Aplicațiile native și conținutul pentru mai multe filiale rămân de dezvoltat.
+- [Simularea și formatul salvării](src/v4/business.ts), [sesiunea](src/v4/session.ts) și [navigația](src/v4/nav.ts) sunt separate de randare. [Interfața](src/v4/main.ts) transformă comenzile tactile în acțiuni logice.
+- [Scena](src/v4/world.ts), [orașul](src/v4/district.ts), [cele două magazine](src/v4/shops.ts), [personajele](src/v4/actors.ts) și [iluminarea](src/v4/living.ts) folosesc Three.js.
+- Sursele Blender includ [brutăria](art/bakery4.blend) și [personajul](art/human4.blend). Vezi [instrucțiunile de regenerare](docs/RESEARCH_V4.md#regenerare-și-controlul-exportului) și [licențele distribuite](public/v4/NOTICES.txt).
+- [Versiunea V3 publicată](https://miez-studio-v3.vercel.app/) și [ramura V3](https://github.com/a91575056-dot/Codex/tree/feat/miez-simulator-v3) rămân separate. V4 folosește o cheie proprie. O salvare V3 existentă pe aceeași origine poate fi citită o dată, fără rescrierea originalului. Cele două domenii publice au stocare separată.
 
-## Versiuni independente
-
-| Versiune | Ramură | Preview |
-|---|---|---|
-| V1 | [feat/franciza-web](https://github.com/a91575056-dot/Codex/tree/feat/franciza-web) | [Franciza](https://schimbul-de-ieri-demo.vercel.app/) |
-| V2 | [feat/franciza-premium-v2](https://github.com/a91575056-dot/Codex/tree/feat/franciza-premium-v2) | [Brutăria Soarelui](https://brutaria-soarelui-v2.vercel.app/) |
-| V3 | [feat/miez-simulator-v3](https://github.com/a91575056-dot/Codex/tree/feat/miez-simulator-v3) | [MIEZ](https://miez-studio-v3.vercel.app/) |
-
-Regulile pe ture din documentele anterioare descriu prototipurile existente. Pentru V3, începe cu acest ghid și cu rapoartele care au sufixul `_V3.md`.
+![Seara pe Strada Teilor](screenshots/v4/promenada.jpg)
