@@ -1,44 +1,65 @@
 <!doctype html>
 <html lang="ro">
   <head>
-    <meta charset="UTF-8" />
+    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#6d3424" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <link rel="preload" href="/atelier.webp" as="image" />
-    <link rel="preload" href="/cast.webp" as="image" />
-    <link rel="icon" href="data:," />
-    <title>Schimbul de ieri · Brutăria Soarelui</title>
+    <meta name="theme-color" content="#103e35" />
+    <title>Miez · Schimbul de ieri</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23103e35'/%3E%3Ctext x='9' y='49' font-size='52' font-family='serif' fill='%23ffd496'%3EM%3C/text%3E%3C/svg%3E"
+    />
+    <style>
+      body {
+        margin: 0;
+        background: #103e35;
+        color: #ffedc7;
+      }
+      #load {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        text-align: center;
+        background: #103e35;
+        z-index: 10;
+      }
+      #load b {
+        font: 42px Georgia;
+        letter-spacing: 0.23em;
+        padding-left: 0.23em;
+      }
+      #load p {
+        font: 15px system-ui;
+        max-width: 310px;
+      }
+    </style>
   </head>
   <body>
-    <main id="game" aria-label="Schimbul de ieri · Franciza">
-      <section id="world" aria-label="Brutăria Soarelui">
-        <div id="viewport">
-          <div id="stage">
-            <canvas id="scene" aria-hidden="true"></canvas>
-            <canvas id="effects" aria-hidden="true"></canvas>
-            <div id="targets"></div>
-            <div id="cast-targets"></div>
-            <div id="fx"></div>
-          </div>
+    <div id="load" role="status">
+      <b>MIEZ</b>
+      <p>Se încălzește cuptorul…</p>
+      <noscript>Activează JavaScript pentru a juca.</noscript>
+    </div>
+    <canvas
+      aria-label="Brutărie 3D. Atinge podeaua ca să te deplasezi. Trage pentru a roti camera."
+    ></canvas>
+    <main hidden>
+      <header></header>
+      <div id="pins"></div>
+      <aside aria-label="Cameră și deplasare"></aside>
+      <footer>
+        <nav aria-label="Administrare"></nav>
+        <div class="ticket">
+          <button data-act="orders" id="order"></button><button id="cta" data-act="next"></button>
         </div>
-      </section>
-      <div id="bar">
-        <header id="hud"></header>
-        <div id="canopy"></div>
-      </div>
-      <div id="dock">
-        <div id="brand"></div>
-        <div id="stock"></div>
-        <div id="guide" aria-live="polite"></div>
-        <nav id="actions" aria-label="Acțiuni"></nav>
-      </div>
-      <div id="overlay" hidden></div>
-      <div id="loading" role="status">
-        <div class="art hat"></div>
-        Se încălzește cuptorul…
-      </div>
+      </footer>
     </main>
-    <script type="module" src="/src/main.ts"></script>
+    <dialog aria-labelledby="heading">
+      <div id="sheet"></div>
+      <div class="note" role="status"></div>
+    </dialog>
+    <div id="toast" class="note" role="status"></div>
+    <script type="module" src="/src/v3/main.ts"></script>
   </body>
 </html>
