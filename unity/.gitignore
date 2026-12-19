@@ -1,0 +1,13 @@
+/Library/
+/Logs/
+/Obj/
+/Temp/
+/UserSettings/
+/MemoryCaptures/
+/Builds/
+/.vs/
+*.sln
+*.csproj
+# Copies managed by Prepare.ps1. The canonical files are in public/v3.
+/Assets/Models/*.glb
+/MiezPreview.log
