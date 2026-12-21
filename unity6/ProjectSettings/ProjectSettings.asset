@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 28
+  productGUID: 72cb939008fb4c33a17ea84311aba636
+  companyName: MIEZ
+  productName: MIEZ V6
+  bundleVersion: 0.6.0
+  defaultScreenOrientation: 4
+  defaultScreenWidth: 1280
+  defaultScreenHeight: 800
+  m_ActiveColorSpace: 1
+  activeInputHandler: 0
+  allowedAutorotateToPortrait: 1
+  allowedAutorotateToPortraitUpsideDown: 0
+  allowedAutorotateToLandscapeRight: 1
+  allowedAutorotateToLandscapeLeft: 1
+  androidStartInFullscreen: 1
+  androidRenderOutsideSafeArea: 0
+  androidUseSwappy: 1
+  androidApplicationEntry: 1
+  AndroidMinSdkVersion: 26
+  AndroidTargetSdkVersion: 0
+  AndroidTargetArchitectures: 2
+  AndroidAllowedArchitectures: -1
+  AndroidBundleVersionCode: 1
+  AndroidIsGame: 1
+  AndroidTargetDevices: 0
+  overrideDefaultApplicationIdentifier: 1
+  applicationIdentifier:
+    Android: ro.miez.teilor.preview
+    iPhone: ro.miez.teilor.preview
+  scriptingBackend:
+    Android: 1

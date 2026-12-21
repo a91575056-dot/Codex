@@ -1,0 +1,20 @@
+/Library/
+/Logs/
+/Obj/
+/Temp/
+/UserSettings/
+/MemoryCaptures/
+/Builds/
+/.vs/
+*.sln
+*.csproj
+*.keystore
+*.jks
+
+# Rebuilt from versioned sources, preserving editor-assigned metadata between runs.
+/Assets/Miez/Models/
+/Assets/Miez/Models.meta
+/Assets/Generated/
+/Assets/Generated.meta
+/Assets/Scenes/Teilor.unity
+/Assets/Scenes/Teilor.unity.meta
