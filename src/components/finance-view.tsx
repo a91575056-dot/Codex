@@ -45,8 +45,7 @@ export function DemoNotice() {
     <div className="demo-banner">
       <i />
       <p>
-        <strong>Date fictive, posibilități reale.</strong> Explorează un exemplu
-        de situație financiară.
+        <strong>Previzualizare.</strong> Date fictive, fără modificări în cont.
       </p>
       <span>DEMO</span>
     </div>

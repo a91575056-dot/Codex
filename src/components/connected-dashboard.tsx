@@ -95,7 +95,7 @@ export function ConnectedDashboard({ data }: { data: FinanceData }) {
     <>
       <Heading
         title="Finanțele tale"
-        description="Conturile MDL și EUR sunt afișate separat, fără conversie valutară."
+        description="O privire la conturi, bugete și activitatea ta."
       />
       <DashboardOverview data={data} />
       <DashboardEnvelopes

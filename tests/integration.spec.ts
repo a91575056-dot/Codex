@@ -1560,7 +1560,7 @@ test("Cash/Card wallets and opening debt repayment keep real balances separate",
   const summary = page.getByLabel("Solduri separate MDL");
   await expect(summary).toContainText("75 MDL");
   await expect(summary).toContainText("160 MDL");
-  await expect(page.locator(".fin-balance")).toContainText("235 MDL");
+  await expect(page.locator(".ft-studio-balance")).toContainText("235 MDL");
   await page.goto("/debts");
   await page
     .getByRole("button", { name: "Adaugă împrumut", exact: true })
@@ -1582,7 +1582,7 @@ test("Cash/Card wallets and opening debt repayment keep real balances separate",
   );
   await dialog.getByRole("button", { name: "Închide dialogul" }).click();
   await page.goto("/");
-  await expect(page.locator(".fin-balance")).toContainText("235 MDL");
+  await expect(page.locator(".ft-studio-balance")).toContainText("235 MDL");
   await page.goto("/debts");
   const loan = card(page, "Datorie existentă QA");
   await expect(loan).toContainText("Datorie de început");
@@ -1600,7 +1600,7 @@ test("Cash/Card wallets and opening debt repayment keep real balances separate",
   await page.goto("/");
   await expect(summary).toContainText("75 MDL");
   await expect(summary).toContainText("410 MDL");
-  await expect(page.locator(".fin-balance")).toContainText("485 MDL");
+  await expect(page.locator(".ft-studio-balance")).toContainText("485 MDL");
   for (const width of [375, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect

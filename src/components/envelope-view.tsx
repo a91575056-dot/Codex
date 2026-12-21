@@ -19,7 +19,7 @@ export function EnvelopeCards({
   allowBudgetTransfer?: boolean;
 }) {
   return (
-    <div className="goal-grid envelope-grid">
+    <div className="goal-grid envelope-grid ft-studio-ledger">
       {balances.map((b) => (
         <Card key={b.id} className="fin-envelope">
           <CardHeader className="fin-envelope-summary">
