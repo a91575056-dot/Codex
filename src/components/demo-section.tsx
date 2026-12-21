@@ -71,7 +71,6 @@ export async function DemoSection({
             value={money(data.portfolio)}
             note="Evaluări fictive · MDL"
           />
-          <Stats data={data} />
           <Charts data={data} only="allocation" />
         </>
       )}
@@ -84,8 +83,8 @@ export async function DemoSection({
             value={money(data.income - data.expenses)}
             note="Venituri minus cheltuieli"
           />
-          <Stats data={data} />
           <Charts data={data} only="cash" />
+          <Stats data={data} />
         </>
       )}
       {section === "reports" && (
