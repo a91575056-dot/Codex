@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
 test("PWA advertises standalone installation and demo quick capture cannot save", async ({
   page,
   request,
@@ -42,25 +42,32 @@ test("PWA advertises standalone installation and demo quick capture cannot save"
   ).toBe(503);
 });
 
-test("mobile menu supports swipes, keyboard dismissal and quick navigation", async ({
+async function swipe(
+  surface: Locator,
+  x: number,
+  y: number,
+  endX: number,
+  endY: number,
+) {
+  await surface.dispatchEvent("touchstart", {
+    touches: [{ identifier: 1, clientX: x, clientY: y }],
+  });
+  await surface.dispatchEvent("touchend", {
+    changedTouches: [{ identifier: 1, clientX: endX, clientY: endY }],
+  });
+}
+
+test("mobile navigation switches tabs, preserves the screen edge and closes the menu", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/demo");
   const menu = page.locator("#sidebar");
-  const swipe = async (x: number, y: number, endX: number, endY: number) => {
-    await page.locator("main").dispatchEvent("touchstart", {
-      touches: [{ identifier: 1, clientX: x, clientY: y }],
-    });
-    await page.locator("main").dispatchEvent("touchend", {
-      changedTouches: [{ identifier: 1, clientX: endX, clientY: endY }],
-    });
-  };
-  await swipe(25, 200, 30, 500);
+  const dock = page.getByRole("navigation", { name: "Acces rapid" });
+  const menuButton = dock.getByRole("button", { name: "Deschide meniul" });
+  await swipe(page.locator("main"), 25, 200, 170, 210);
   await expect(menu).not.toBeVisible();
-  await swipe(180, 200, 320, 200);
-  await expect(menu).not.toBeVisible();
-  await swipe(25, 200, 170, 210);
+  await menuButton.click();
   await expect(menu).toBeVisible();
   await expect(page.locator(".main-shell")).toHaveAttribute("inert", "");
   await expect(
@@ -70,29 +77,33 @@ test("mobile menu supports swipes, keyboard dismissal and quick navigation", asy
   await expect(menu.locator("a:visible").last()).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).not.toBeVisible();
-  await expect(page.locator(".main-shell")).not.toHaveAttribute("inert", "");
-  await page
-    .locator(".mobile-tabs")
-    .getByRole("button", { name: "Deschide meniul" })
-    .click();
-  await swipe(200, 220, 50, 225);
+  await expect(menuButton).toBeFocused();
+  await menuButton.click();
+  await swipe(menu, 200, 220, 60, 225);
   await expect(menu).not.toBeVisible();
-  await page
-    .locator(".mobile-tabs")
-    .getByRole("link", { name: "Tranzacții" })
-    .click();
+  await swipe(dock, 245, 797, 90, 796);
   await expect(page).toHaveURL(/\/demo\/transactions$/);
-  await expect(
-    page.locator(".mobile-tabs").getByRole("link", { name: "Tranzacții" }),
-  ).toHaveAttribute("aria-current", "page");
-  await expect(page.locator(".mobile-tabs")).toHaveCSS("position", "fixed");
-  await page.screenshot({
-    path: "artifacts/mobile-navigation.png",
-    fullPage: true,
-  });
+  await expect(dock.getByRole("link", { name: "Tranzacții" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await swipe(dock, 230, 797, 122, 490);
+  await expect(page).toHaveURL(/\/demo\/transactions$/);
+  await swipe(dock, 26, 797, 166, 800);
+  await expect(page).toHaveURL(/\/demo\/transactions$/);
+  await swipe(dock, 115, 798, 241, 800);
+  await expect(page).toHaveURL(/\/demo$/);
+  await page.goto("/demo/settings");
+  const back = page.getByRole("link", { name: "Înapoi la Panou" });
+  await expect(back).toBeVisible();
+  await swipe(page.locator(".mobile-bar"), 60, 28, 175, 30);
+  await expect(page).toHaveURL(/\/demo$/);
+  await expect(dock).toHaveCSS("position", "fixed");
 });
 
-test("pull refresh and Home perform fresh document loads", async ({ page }) => {
+test("pull refresh reloads; reselecting Panou returns to the top without a reload", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/demo");
   let documents = 0;
@@ -121,31 +132,11 @@ test("pull refresh and Home perform fresh document loads", async ({ page }) => {
     page.locator("main").dispatchEvent("touchend"),
   ]);
   expect(documents).toBe(1);
-  await page
-    .locator(".mobile-bar")
-    .getByRole("button", { name: "Deschide meniul" })
-    .click();
-  await expect(page.locator("#sidebar")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.locator("#sidebar")).not.toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 250));
-  await Promise.all([
-    page.waitForEvent("load"),
-    page
-      .locator(".mobile-tabs")
-      .getByRole("link", { name: "Panou", exact: true })
-      .click({ position: { x: 5, y: 5 } }),
-  ]);
-  await expect(page).toHaveURL(/\/demo$/);
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  expect(documents).toBe(2);
-  await page.goto("/demo/transactions");
-  await Promise.all([
-    page.waitForEvent("load"),
-    page
-      .locator(".mobile-tabs")
-      .getByRole("link", { name: "Panou", exact: true })
-      .click({ position: { x: 5, y: 5 } }),
-  ]);
-  await expect(page).toHaveURL(/\/demo$/);
+  await page
+    .getByRole("navigation", { name: "Acces rapid" })
+    .getByRole("link", { name: "Panou", exact: true })
+    .click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  expect(documents).toBe(1);
 });

@@ -1,3 +1,4 @@
+import { SwipeDisclosure } from "@/components/swipe-disclosure";
 import { JumpLink, SectionFigure } from "@/components/orbit-ui";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
@@ -92,7 +93,7 @@ export default async function TransfersPage() {
       )}
       <div className="goal-grid">
         {ledger.transfers.map((t) => (
-          <Card key={t.id}>
+          <Card key={t.id} data-swipe-disclosure>
             <CardHeader>
               <CardTitle>
                 {names.get(t.from_account_id)} → {names.get(t.to_account_id)}
@@ -110,15 +111,14 @@ export default async function TransfersPage() {
                 {t.occurred_on}
                 {t.description ? ` · ${t.description}` : ""}
               </p>
-              <details className="goal-detail">
-                <summary>Editează transferul</summary>
+              <SwipeDisclosure label="Editează transferul">
                 <TransferForm
                   key={JSON.stringify(t)}
                   accounts={ledger.accounts}
                   transfer={t}
                   requestId={requestId}
                 />
-              </details>
+              </SwipeDisclosure>
               <DeleteOperation type="transfer" id={t.id} />
             </CardContent>
           </Card>

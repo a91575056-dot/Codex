@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   beginContentSwipe,
+  qualifySheetPull,
+  adjacentSection,
   finishContentSwipe,
 } from "../../src/lib/swipe-gesture";
 
@@ -30,4 +32,21 @@ test("only fast horizontal swipes away from the edges qualify", () => {
     null,
   );
   assert.equal(finishContentSwipe(s, { clientX: 82, clientY: 106 }, 900), null);
+});
+
+test("dragging a sheet down deliberately dismisses it, but diagonal and short scrolls do not", () => {
+  const p = { clientX: 160, clientY: 220, at: 0 };
+  assert.equal(qualifySheetPull(p, { clientX: 162, clientY: 290 }, 200), true);
+  assert.equal(qualifySheetPull(p, { clientX: 164, clientY: 344 }, 450), true);
+  assert.equal(qualifySheetPull(p, { clientX: 239, clientY: 310 }, 180), false);
+  assert.equal(qualifySheetPull(p, { clientX: 163, clientY: 273 }, 100), false);
+  assert.equal(qualifySheetPull(p, { clientX: 161, clientY: 290 }, 420), false);
+});
+test("dock moves to its neighbor without wrapping or changing tab from a secondary screen", () => {
+  assert.equal(adjacentSection(0, 5, "left"), 1);
+  assert.equal(adjacentSection(3, 5, "left"), 4);
+  assert.equal(adjacentSection(3, 5, "right"), 2);
+  assert.equal(adjacentSection(4, 5, "left"), null);
+  assert.equal(adjacentSection(0, 5, "right"), null);
+  assert.equal(adjacentSection(-1, 5, "left"), null);
 });

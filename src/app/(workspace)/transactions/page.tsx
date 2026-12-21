@@ -307,7 +307,9 @@ export default async function TransactionPage({
                             signed
                           />
                         </div>
-                        <TransactionSwipe>
+                        <TransactionSwipe
+                          repeatHref={`/transactions?repeat=${t.id}#transaction-form`}
+                        >
                           <Modal
                             trigger="Editează tranzacția"
                             title="Editează tranzacția"

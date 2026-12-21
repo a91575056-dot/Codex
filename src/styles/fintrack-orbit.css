@@ -261,7 +261,7 @@
 }
 
 .ft-orbit-swipe-region,
-.ft-orbit-pockets [data-envelope-swipe] {
+.ft-orbit-pockets [data-swipe-disclosure] {
   touch-action: pan-y pinch-zoom;
 }
 .ft-orbit-currencies {

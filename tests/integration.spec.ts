@@ -1728,6 +1728,27 @@ test("daily composer groups history, supports repeat without saving, and keeps m
   expect(
     await form.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
   ).toBe(true);
+  const grip = form.locator(".ft-sheet-grip");
+  const pointer = {
+    pointerId: 1,
+    pointerType: "touch",
+    isPrimary: true,
+    clientX: 155,
+  };
+  await grip.dispatchEvent("pointerdown", { ...pointer, clientY: 150 });
+  await grip.dispatchEvent("pointermove", { ...pointer, clientY: 175 });
+  await grip.dispatchEvent("pointerup", { ...pointer, clientY: 175 });
+  await expect(form).toBeVisible();
+  await grip.dispatchEvent("pointerdown", { ...pointer, clientY: 150 });
+  await grip.dispatchEvent("pointermove", { ...pointer, clientY: 282 });
+  await grip.dispatchEvent("pointerup", { ...pointer, clientY: 282 });
+  await expect(form).not.toBeVisible();
+  await page
+    .getByRole("button", { name: "Adaugă o tranzacție", exact: true })
+    .click();
+  await expect(
+    form.getByLabel("Sumă (MDL)").filter({ visible: true }),
+  ).toHaveValue("45,25");
   await page.screenshot({ path: "artifacts/fintrack-adaugare.png" });
   await saveEntry(form).click();
   await expect(form.getByRole("status")).toContainText("adăugată");
@@ -1752,8 +1773,27 @@ test("daily composer groups history, supports repeat without saving, and keeps m
     "datetime",
     today(),
   );
-  await row.getByRole("button", { name: "Editează tranzacția" }).click();
-  await page.getByRole("link", { name: "Repetă tranzacția" }).click();
+  const rowSwipe = async (x: number, endX: number, endY = 401) => {
+    const copy = row.locator(".ft-ledger-copy");
+    await copy.dispatchEvent("touchstart", {
+      touches: [{ identifier: 1, clientX: x, clientY: 400 }],
+    });
+    await copy.dispatchEvent("touchend", {
+      changedTouches: [{ identifier: 1, clientX: endX, clientY: endY }],
+    });
+  };
+  const shortcuts = row.getByRole("group", {
+    name: "Acțiuni pentru tranzacție",
+  });
+  await rowSwipe(245, 222, 515);
+  await expect(shortcuts).toHaveCount(0);
+  await rowSwipe(245, 110);
+  await expect(shortcuts).toBeVisible();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await rowSwipe(100, 245);
+  await expect(shortcuts).toHaveCount(0);
+  await rowSwipe(245, 110);
+  await shortcuts.getByRole("link", { name: "Repetă", exact: true }).click();
   await expect(
     form.getByLabel("Sumă (MDL)").filter({ visible: true }),
   ).toHaveValue("45.25");
@@ -1763,5 +1803,40 @@ test("daily composer groups history, supports repeat without saving, and keeps m
   await page.keyboard.press("Escape");
   await expect(row).toHaveCount(1);
   await expect(page.locator(".transactions-table")).toHaveCount(0);
-  await page.screenshot({ path: "artifacts/fintrack-istoric.png" });
+  await page.goto("/transfers");
+  const transferCard = card(page, "Numerar demo → Cont personal");
+  await swipeDisclosure(transferCard.getByRole("heading"), 235, 110);
+  await expect(
+    transferCard.getByRole("button", { name: "Salvează transferul" }),
+  ).toBeVisible();
+  await swipeDisclosure(transferCard.getByRole("heading"), 110, 235);
+  await expect(
+    transferCard.getByRole("button", { name: "Salvează transferul" }),
+  ).not.toBeVisible();
+
+  await page.goto("/goals");
+  const createGoal = card(page, "Un obiectiv nou");
+  await createGoal.getByLabel("Numele obiectivului").fill("Economii demo");
+  await createGoal.getByLabel("Suma țintă (MDL)").fill("500");
+  await createGoal.getByLabel("Termen dorit").fill("2027-12-31");
+  await createGoal.getByRole("button", { name: "Creează obiectivul" }).click();
+  const goal = card(page, "Economii demo");
+  await expect(goal).toBeVisible();
+  await swipeDisclosure(goal.getByRole("heading"), 235, 110);
+  await expect(
+    goal.getByRole("button", { name: "Înregistrează contribuția" }),
+  ).toBeVisible();
+  await swipeDisclosure(goal.getByRole("heading"), 110, 235);
+  await expect(
+    goal.getByRole("button", { name: "Înregistrează contribuția" }),
+  ).not.toBeVisible();
+
+  async function swipeDisclosure(surface: Locator, start: number, end: number) {
+    await surface.dispatchEvent("touchstart", {
+      touches: [{ identifier: 1, clientX: start, clientY: 400 }],
+    });
+    await surface.dispatchEvent("touchend", {
+      changedTouches: [{ identifier: 1, clientX: end, clientY: 403 }],
+    });
+  }
 });

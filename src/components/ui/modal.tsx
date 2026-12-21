@@ -2,6 +2,7 @@
 import { useId, useRef, useEffect } from "react";
 import { X } from "lucide-react";
 import { Button } from "./button";
+import { SwipeSheetHandle } from "../swipe-sheet-handle";
 export function Modal({
   trigger,
   title,
@@ -43,6 +44,7 @@ export function Modal({
       <dialog
         ref={dialog}
         className={sheet ? "dialog ft-sheet" : "dialog"}
+        data-mobile-sheet={!danger ? "" : undefined}
         aria-labelledby={id}
         aria-describedby={description ? id + "-description" : undefined}
         onClose={() => triggerRef.current?.focus()}
@@ -66,6 +68,7 @@ export function Modal({
           }
         }}
       >
+        {!danger && <SwipeSheetHandle dialog={dialog} />}
         <div className="dialog-head">
           <div>
             <h2 id={id}>{title}</h2>
