@@ -47,7 +47,11 @@ export function Modal({
         data-mobile-sheet={!danger ? "" : undefined}
         aria-labelledby={id}
         aria-describedby={description ? id + "-description" : undefined}
-        onClose={() => triggerRef.current?.focus()}
+        onClose={(event) => {
+          event.currentTarget.removeAttribute("data-sheet-exiting");
+          event.currentTarget.style.removeProperty("--ft-sheet-offset");
+          triggerRef.current?.focus();
+        }}
         onClick={(e) => {
           if (
             e.target instanceof Element &&

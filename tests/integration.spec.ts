@@ -1810,7 +1810,7 @@ test("daily composer groups history, supports repeat without saving, and keeps m
   await expect(form.getByRole("status")).toContainText(/transfer/i);
   await page.keyboard.press("Escape");
 
-  const row = page.locator(".ft-ledger-row").filter({
+  const row = page.locator(".ft-touch-row").filter({
     has: page.getByRole("heading", { name: "Alimente", exact: true }),
   });
   await expect(row).toHaveCount(1);
@@ -1819,10 +1819,48 @@ test("daily composer groups history, supports repeat without saving, and keeps m
     "datetime",
     today(),
   );
+  const face = row.locator(".ft-row-face");
+  const copy = row.locator(".ft-ledger-copy");
+  await copy.scrollIntoViewIfNeeded();
+  const rect = await copy.boundingBox();
+  if (!rect) throw new Error("Missing touch target");
+  const x = Math.round(rect.x + rect.width / 2),
+    y = Math.round(rect.y + rect.height / 2);
+  const touch = await page.context().newCDPSession(page);
+  await touch.send("Emulation.setTouchEmulationEnabled", {
+    enabled: true,
+    maxTouchPoints: 1,
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y, id: 1 }],
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: x - 29, y, id: 1 }],
+  });
+  await expect(row).toHaveAttribute("data-swiping", "");
+  expect(
+    await face.evaluate(
+      (el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m41,
+    ),
+  ).toBeLessThan(0);
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchCancel",
+    touchPoints: [],
+  });
+  await expect(row).not.toHaveAttribute("data-swiping", "");
+  await expect(row).not.toHaveAttribute("data-revealed", "");
+  await touch.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await touch.detach();
+
   const rowSwipe = async (x: number, endX: number, endY = 401) => {
     const copy = row.locator(".ft-ledger-copy");
     await copy.dispatchEvent("touchstart", {
       touches: [{ identifier: 1, clientX: x, clientY: 400 }],
+    });
+    await copy.dispatchEvent("touchmove", {
+      touches: [{ identifier: 1, clientX: endX, clientY: endY }],
     });
     await copy.dispatchEvent("touchend", {
       changedTouches: [{ identifier: 1, clientX: endX, clientY: endY }],

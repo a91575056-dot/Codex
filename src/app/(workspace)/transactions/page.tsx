@@ -266,85 +266,85 @@ export default async function TransactionPage({
                   )}
                   <ul className="ft-ledger-list">
                     {entries.map((t) => (
-                      <li
+                      <TransactionSwipe
                         key={t.id}
-                        className="ft-ledger-row"
-                        data-transaction-swipe
-                      >
-                        <span
-                          className={`orbit-ledger-icon ${t.kind}`}
-                          aria-hidden="true"
-                        >
-                          {t.kind === "income" ? (
-                            <ArrowDownLeft size={17} />
-                          ) : (
-                            <ArrowUpRight size={17} />
-                          )}
-                        </span>
-                        <div className="ft-ledger-copy">
-                          <h2>{t.description}</h2>
-                          <p>
-                            {[
-                              names.get(t.category_id),
-                              accountNames.get(t.account_id),
-                              !day && ledgerDate(t.occurred_on),
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                        </div>
-                        <div className="ft-ledger-amount">
-                          <FinancialAmount
-                            value={
-                              ((t.kind === "income" ? 1 : -1) *
-                                t.amount_minor) /
-                              100
-                            }
-                            currency={
-                              ledger.accounts.find((a) => a.id === t.account_id)
-                                ?.currency
-                            }
-                            signed
-                          />
-                        </div>
-                        <TransactionSwipe
-                          repeatHref={`/transactions?repeat=${t.id}#transaction-form`}
-                        >
-                          <Modal
-                            trigger="Editează tranzacția"
-                            title="Editează tranzacția"
-                            description={t.description}
-                            sheet
-                            iconTrigger
-                          >
-                            <p className="ft-ledger-detail">
-                              {ledgerDate(t.occurred_on)} ·{" "}
-                              {paymentLabels[t.payment_method]}
-                            </p>
-                            <TransactionForm
-                              key={
-                                t.id +
-                                t.created_at +
-                                t.description +
-                                t.amount_minor
-                              }
-                              accounts={ledger.accounts}
-                              categories={ledger.categories}
-                              transaction={t}
-                            />
-                            <div className="ft-ledger-secondary">
-                              <Link
-                                className="text-link"
-                                data-close-dialog
-                                href={`/transactions?repeat=${t.id}#transaction-form`}
-                              >
-                                Repetă tranzacția
-                              </Link>
-                              <DeleteTransaction id={t.id} />
+                        repeatHref={`/transactions?repeat=${t.id}#transaction-form`}
+                        face={
+                          <>
+                            <span
+                              className={`orbit-ledger-icon ${t.kind}`}
+                              aria-hidden="true"
+                            >
+                              {t.kind === "income" ? (
+                                <ArrowDownLeft size={17} />
+                              ) : (
+                                <ArrowUpRight size={17} />
+                              )}
+                            </span>
+                            <div className="ft-ledger-copy">
+                              <h2>{t.description}</h2>
+                              <p>
+                                {[
+                                  names.get(t.category_id),
+                                  accountNames.get(t.account_id),
+                                  !day && ledgerDate(t.occurred_on),
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </p>
                             </div>
-                          </Modal>
-                        </TransactionSwipe>
-                      </li>
+                            <div className="ft-ledger-amount">
+                              <FinancialAmount
+                                value={
+                                  ((t.kind === "income" ? 1 : -1) *
+                                    t.amount_minor) /
+                                  100
+                                }
+                                currency={
+                                  ledger.accounts.find(
+                                    (a) => a.id === t.account_id,
+                                  )?.currency
+                                }
+                                signed
+                              />
+                            </div>
+                          </>
+                        }
+                      >
+                        <Modal
+                          trigger="Editează tranzacția"
+                          title="Editează tranzacția"
+                          description={t.description}
+                          sheet
+                          iconTrigger
+                        >
+                          <p className="ft-ledger-detail">
+                            {ledgerDate(t.occurred_on)} ·{" "}
+                            {paymentLabels[t.payment_method]}
+                          </p>
+                          <TransactionForm
+                            key={
+                              t.id +
+                              t.created_at +
+                              t.description +
+                              t.amount_minor
+                            }
+                            accounts={ledger.accounts}
+                            categories={ledger.categories}
+                            transaction={t}
+                          />
+                          <div className="ft-ledger-secondary">
+                            <Link
+                              className="text-link"
+                              data-close-dialog
+                              href={`/transactions?repeat=${t.id}#transaction-form`}
+                            >
+                              Repetă tranzacția
+                            </Link>
+                            <DeleteTransaction id={t.id} />
+                          </div>
+                        </Modal>
+                      </TransactionSwipe>
                     ))}
                   </ul>
                 </section>

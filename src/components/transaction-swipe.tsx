@@ -1,109 +1,136 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { PencilLine, RotateCcw } from "lucide-react";
 import {
   beginContentSwipe,
-  finishContentSwipe,
-  type SwipeStart,
+  dragAxis,
+  dragWithResistance,
+  releaseDrag,
+  type DragTrack,
 } from "@/lib/swipe-gesture";
 
 export function TransactionSwipe({
+  face,
   children,
   repeatHref,
 }: {
+  face: React.ReactNode;
   children: React.ReactNode;
   repeatHref: string;
 }) {
-  const controls = useRef<HTMLDivElement>(null);
   const [revealed, setRevealed] = useState(false);
+  const row = useRef<HTMLLIElement>(null);
+  const actions = useRef<HTMLDivElement>(null);
+  const editControls = useRef<HTMLDivElement>(null);
+  const gesture = useRef<DragTrack | null>(null);
+  const ignoreTapUntil = useRef(0);
+  function settle() {
+    gesture.current = null;
+    row.current?.removeAttribute("data-swiping");
+    row.current?.style.removeProperty("--ft-row-progress");
+    row.current?.style.removeProperty("--ft-row-translate");
+  }
   function edit() {
     setRevealed(false);
-    controls.current
+    editControls.current
       ?.querySelector<HTMLButtonElement>("button[aria-haspopup='dialog']")
       ?.click();
   }
+  function start(e: TouchEvent<HTMLLIElement>) {
+    settle();
+    ignoreTapUntil.current = 0;
+    if (
+      e.touches.length !== 1 ||
+      document.querySelector("dialog[open]") ||
+      (e.target instanceof Element && !e.target.closest(".ft-row-face"))
+    )
+      return;
+    const touch = e.touches[0];
+    const initial = beginContentSwipe(
+      touch,
+      Date.now(),
+      window.innerWidth,
+      e.target,
+    );
+    if (initial)
+      gesture.current = { ...initial, finger: touch.identifier, axis: null };
+  }
+  function move(e: TouchEvent<HTMLLIElement>) {
+    const g = gesture.current,
+      el = row.current;
+    if (!g || !el) return;
+    if (e.touches.length !== 1 || e.touches[0].identifier !== g.finger) {
+      settle();
+      return;
+    }
+    const point = e.touches[0];
+    const was = g.axis;
+    g.axis = dragAxis(g, point, g.axis);
+    if (g.axis === "y") {
+      settle();
+      return;
+    }
+    if (g.axis !== "x") return;
+    if (!was)
+      window.dispatchEvent(
+        new CustomEvent("fintrack-row-reveal", { detail: el }),
+      );
+    const width = actions.current?.offsetWidth || 142;
+    const amount = dragWithResistance(
+      (revealed ? -width : 0) + point.clientX - g.clientX,
+      -width,
+      0,
+    );
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el.style.setProperty(
+        "--ft-row-progress",
+        String(Math.min(1, Math.max(0, -amount / width))),
+      );
+      return;
+    }
+    el.dataset.swiping = "";
+    el.style.setProperty("--ft-row-translate", amount + "px");
+  }
+  function end(e: TouchEvent<HTMLLIElement>) {
+    const g = gesture.current,
+      point = e.changedTouches[0];
+    const direction =
+      g && e.changedTouches.length === 1 && point.identifier === g.finger
+        ? releaseDrag(g, point, Date.now())
+        : null;
+    if (g?.axis === "x" || direction) ignoreTapUntil.current = Date.now() + 380;
+    settle();
+    if (!direction || document.querySelector("dialog[open]")) return;
+    if (direction === "left")
+      window.dispatchEvent(
+        new CustomEvent("fintrack-row-reveal", { detail: row.current }),
+      );
+    setRevealed(direction === "left");
+  }
   useEffect(() => {
-    const current = controls.current;
-    const row = current?.closest("[data-transaction-swipe]");
-    if (!current || !row) return;
-    let start: SwipeStart | null = null;
-    let ignoreTapUntil = 0;
-    const begin = (raw: Event) => {
-      const e = raw as TouchEvent;
-      ignoreTapUntil = 0;
-      start =
-        e.touches.length === 1
-          ? beginContentSwipe(
-              e.touches[0],
-              Date.now(),
-              window.innerWidth,
-              e.target,
-            )
-          : null;
-    };
-    const end = (raw: Event) => {
-      const e = raw as TouchEvent;
-      const direction =
-        e.changedTouches.length === 1
-          ? finishContentSwipe(start, e.changedTouches[0], Date.now())
-          : null;
-      start = null;
-      if (!direction || document.querySelector("dialog[open]")) return;
-      ignoreTapUntil = Date.now() + 350;
-      if (direction === "left")
-        window.dispatchEvent(
-          new CustomEvent("fintrack-row-reveal", { detail: row }),
-        );
-      setRevealed(direction === "left");
-    };
-    const tap = (raw: Event) => {
-      if (
-        !(raw.target instanceof Element) ||
-        !raw.target.closest(
-          ".ft-ledger-copy, .ft-ledger-amount, .orbit-ledger-icon",
-        ) ||
-        Date.now() < ignoreTapUntil ||
-        window.getSelection()?.toString() ||
-        document.querySelector("dialog[open]")
-      )
-        return;
-      setRevealed(false);
-      current
-        .querySelector<HTMLButtonElement>("button[aria-haspopup='dialog']")
-        ?.click();
-    };
     const closeOthers = (raw: Event) => {
-      if ((raw as CustomEvent<Element>).detail !== row) setRevealed(false);
+      if ((raw as CustomEvent<Element>).detail !== row.current)
+        setRevealed(false);
     };
-    const cancel = () => {
-      start = null;
-    };
-    row.addEventListener("click", tap);
-    row.addEventListener("touchstart", begin, { passive: true });
-    row.addEventListener("touchend", end, { passive: true });
-    row.addEventListener("touchcancel", cancel, { passive: true });
     window.addEventListener("fintrack-row-reveal", closeOthers);
-    return () => {
-      row.removeEventListener("click", tap);
-      row.removeEventListener("touchstart", begin);
-      row.removeEventListener("touchend", end);
-      row.removeEventListener("touchcancel", cancel);
-      window.removeEventListener("fintrack-row-reveal", closeOthers);
-    };
+    return () => window.removeEventListener("fintrack-row-reveal", closeOthers);
   }, []);
   useEffect(() => {
     if (!revealed) return;
     const close = (e: PointerEvent) => {
-      if (
-        e.target instanceof Node &&
-        !controls.current?.parentElement?.contains(e.target)
-      )
+      if (e.target instanceof Node && !row.current?.contains(e.target))
         setRevealed(false);
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setRevealed(false);
+      if (e.key === "Escape") {
+        setRevealed(false);
+        if (actions.current?.contains(document.activeElement))
+          editControls.current
+            ?.querySelector<HTMLButtonElement>("button[aria-haspopup='dialog']")
+            ?.focus();
+      }
     };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", key);
@@ -113,25 +140,65 @@ export function TransactionSwipe({
     };
   }, [revealed]);
   return (
-    <>
-      <div ref={controls} className="row-actions">
-        {children}
+    <li
+      className="ft-touch-row"
+      data-transaction-swipe
+      data-revealed={revealed ? "" : undefined}
+      ref={row}
+      onTouchStart={start}
+      onTouchMove={move}
+      onTouchEnd={end}
+      onTouchCancel={settle}
+      onClickCapture={(e) => {
+        if (
+          e.detail > 0 &&
+          Date.now() < ignoreTapUntil.current &&
+          e.target instanceof Element &&
+          e.target.closest(".ft-row-face")
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+    >
+      <div
+        ref={actions}
+        className="ft-row-action-tray"
+        aria-hidden={!revealed}
+        inert={!revealed}
+        role="group"
+        aria-label="Acțiuni pentru tranzacție"
+      >
+        <button type="button" onClick={edit}>
+          <PencilLine size={17} aria-hidden="true" />
+          Editează
+        </button>
+        <Link href={repeatHref} onClick={() => setRevealed(false)}>
+          <RotateCcw size={17} aria-hidden="true" />
+          Repetă
+        </Link>
       </div>
-      {revealed && (
-        <div
-          className="ft-row-quick-actions"
-          data-no-swipe
-          role="group"
-          aria-label="Acțiuni pentru tranzacție"
-        >
-          <button type="button" onClick={edit}>
-            <PencilLine size={16} aria-hidden="true" /> Editează
-          </button>
-          <Link href={repeatHref} onClick={() => setRevealed(false)}>
-            <RotateCcw size={16} aria-hidden="true" /> Repetă
-          </Link>
+      <div
+        className="ft-row-face ft-ledger-row"
+        onClick={(e) => {
+          if (
+            !(e.target instanceof Element) ||
+            !e.target.closest(
+              ".ft-ledger-copy, .ft-ledger-amount, .orbit-ledger-icon",
+            ) ||
+            window.getSelection()?.toString() ||
+            document.querySelector("dialog[open]")
+          )
+            return;
+          if (revealed) setRevealed(false);
+          else edit();
+        }}
+      >
+        {face}
+        <div ref={editControls} className="row-actions">
+          {children}
         </div>
-      )}
-    </>
+      </div>
+    </li>
   );
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type TouchEvent as ReactTouchEvent,
@@ -29,8 +30,10 @@ import { PullToRefresh } from "./pull-to-refresh";
 import {
   adjacentSection,
   beginContentSwipe,
-  finishContentSwipe,
-  type SwipeStart,
+  dragAxis,
+  dragWithResistance,
+  releaseDrag,
+  type DragTrack,
 } from "@/lib/swipe-gesture";
 const links = [
   ["/", "Panou de control", LayoutDashboard, "Banii tăi"],
@@ -59,7 +62,7 @@ export function Shell({
     ? links.filter(([href]) => href !== "/debts")
     : links;
   const router = useRouter();
-  const navGesture = useRef<{ zone: string; point: SwipeStart } | null>(null);
+  const navGesture = useRef<(DragTrack & { zone: string }) | null>(null);
   const ignoreTapUntil = useRef(0);
   const [open, setOpen] = useState(false);
   const sidebar = useRef<HTMLElement>(null);
@@ -67,58 +70,115 @@ export function Shell({
   const menuOpener = useRef<HTMLButtonElement | null>(null);
   const background = useRef<HTMLDivElement>(null);
   const bottomBar = useRef<HTMLElement>(null);
+  const pendingDockTimer = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const dock = bottomBar.current;
+    dock?.style.removeProperty("--ft-dock-pending");
+    if (pendingDockTimer.current !== null)
+      window.clearTimeout(pendingDockTimer.current);
+    return () => {
+      if (pendingDockTimer.current !== null)
+        window.clearTimeout(pendingDockTimer.current);
+    };
+  }, [path, open]);
+
   useEffect(() => {
+    if (!open) return;
+    const drawer = sidebar.current;
+    if (!drawer) return;
     const media = window.matchMedia("(max-width: 640px)");
-    let start: { x: number; y: number; time: number } | null = null;
-    const begin = (event: TouchEvent) => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let start: DragTrack | null = null;
+    let dropClick = 0;
+    const cancel = () => {
       start = null;
+      drawer.removeAttribute("data-drawer-dragging");
+      drawer.style.removeProperty("--ft-drawer-drag");
+    };
+    const begin = (event: TouchEvent) => {
+      cancel();
+      dropClick = 0;
       if (
-        !open ||
         !media.matches ||
         event.touches.length !== 1 ||
         document.querySelector("dialog[open]")
       )
         return;
-      const target = event.target as HTMLElement;
       if (
-        target.closest(
-          "input, textarea, select, [contenteditable], [data-no-swipe]",
+        event.target instanceof Element &&
+        event.target.closest(
+          "input,textarea,select,button,[contenteditable],[data-no-swipe]",
         )
       )
         return;
       const touch = event.touches[0];
-      // The edge belongs to the operating system; the drawer closes from its interior.
-      if (touch.clientX < 16 || touch.clientX > window.innerWidth - 16) return;
-      start = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+      const point = beginContentSwipe(
+        touch,
+        Date.now(),
+        window.innerWidth,
+        null,
+      );
+      if (point) start = { ...point, axis: null, finger: touch.identifier };
+    };
+    const move = (event: TouchEvent) => {
+      if (!start) return;
+      if (
+        event.touches.length !== 1 ||
+        event.touches[0].identifier !== start.finger
+      ) {
+        cancel();
+        return;
+      }
+      const touch = event.touches[0];
+      start.axis = dragAxis(start, touch, start.axis);
+      if (start.axis === "y") {
+        cancel();
+        return;
+      }
+      if (start.axis !== "x" || reduce.matches) return;
+      drawer.dataset.drawerDragging = "";
+      drawer.style.setProperty(
+        "--ft-drawer-drag",
+        Math.min(
+          0,
+          Math.max(-drawer.clientWidth, touch.clientX - start.clientX),
+        ) + "px",
+      );
     };
     const end = (event: TouchEvent) => {
-      if (!start || event.changedTouches.length !== 1) return;
       const touch = event.changedTouches[0];
-      const dx = touch.clientX - start.x;
-      const dy = touch.clientY - start.y;
-      if (
-        Date.now() - start.time < 700 &&
-        Math.abs(dx) > 70 &&
-        Math.abs(dx) > Math.abs(dy) * 2
-      ) {
-        if (open && dx < 0) setOpen(false);
-      }
-      start = null;
+      const direction =
+        start &&
+        event.changedTouches.length === 1 &&
+        touch.identifier === start.finger
+          ? releaseDrag(start, touch, Date.now(), 68)
+          : null;
+      if (start?.axis === "x" || direction) dropClick = Date.now() + 380;
+      cancel();
+      if (direction === "left") setOpen(false);
     };
-    const cancel = () => {
-      start = null;
+    const suppressClick = (event: MouseEvent) => {
+      if (event.detail > 0 && Date.now() < dropClick) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
     };
     const resize = () => {
       if (!media.matches) setOpen(false);
     };
-    document.addEventListener("touchstart", begin, { passive: true });
-    document.addEventListener("touchend", end, { passive: true });
-    document.addEventListener("touchcancel", cancel);
+    drawer.addEventListener("touchstart", begin, { passive: true });
+    drawer.addEventListener("touchmove", move, { passive: true });
+    drawer.addEventListener("touchend", end, { passive: true });
+    drawer.addEventListener("touchcancel", cancel);
+    drawer.addEventListener("click", suppressClick, true);
     media.addEventListener("change", resize);
     return () => {
-      document.removeEventListener("touchstart", begin);
-      document.removeEventListener("touchend", end);
-      document.removeEventListener("touchcancel", cancel);
+      cancel();
+      drawer.removeEventListener("touchstart", begin);
+      drawer.removeEventListener("touchmove", move);
+      drawer.removeEventListener("touchend", end);
+      drawer.removeEventListener("touchcancel", cancel);
+      drawer.removeEventListener("click", suppressClick, true);
       media.removeEventListener("change", resize);
     };
   }, [open]);
@@ -184,8 +244,14 @@ export function Shell({
       : backHref.endsWith("/settings")
         ? "Setări"
         : "Panou";
-  function startNav(e: ReactTouchEvent<HTMLElement>, zone: string) {
+  function clearNav() {
     navGesture.current = null;
+    bottomBar.current?.removeAttribute("data-dock-dragging");
+    bottomBar.current?.removeAttribute("data-dock-preview");
+    bottomBar.current?.style.removeProperty("--ft-dock-drag");
+  }
+  function startNav(e: ReactTouchEvent<HTMLElement>, zone: string) {
+    clearNav();
     ignoreTapUntil.current = 0;
     if (
       e.touches.length !== 1 ||
@@ -199,32 +265,84 @@ export function Shell({
       e.target.closest(".mobile-bar-actions")
     )
       return;
-    const point = beginContentSwipe(
-      e.touches[0],
-      Date.now(),
-      window.innerWidth,
-      null,
+    if (zone === "dock" && dockIndex < 0) return;
+    const touch = e.touches[0];
+    const point = beginContentSwipe(touch, Date.now(), window.innerWidth, null);
+    if (point)
+      navGesture.current = {
+        ...point,
+        zone,
+        axis: null,
+        finger: touch.identifier,
+      };
+  }
+  function moveNav(e: ReactTouchEvent<HTMLElement>, zone: string) {
+    const active = navGesture.current;
+    if (!active || active.zone !== zone) return;
+    if (e.touches.length !== 1 || e.touches[0].identifier !== active.finger) {
+      clearNav();
+      return;
+    }
+    const point = e.touches[0];
+    active.axis = dragAxis(active, point, active.axis);
+    if (active.axis === "y") {
+      clearNav();
+      return;
+    }
+    if (zone !== "dock" || active.axis !== "x" || !bottomBar.current) return;
+    const dock = bottomBar.current;
+    const delta = point.clientX - active.clientX;
+    const candidate = adjacentSection(
+      dockIndex,
+      dockRoutes.length + 1,
+      delta < 0 ? "left" : "right",
     );
-    if (point) navGesture.current = { zone, point };
+    if (candidate !== null && Math.abs(delta) >= 20)
+      dock.setAttribute("data-dock-preview", String(candidate));
+    else dock.removeAttribute("data-dock-preview");
+    const width = dock.firstElementChild?.getBoundingClientRect().width || 62;
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      dock.dataset.dockDragging = "";
+      dock.style.setProperty(
+        "--ft-dock-drag",
+        dragWithResistance(
+          delta,
+          -width,
+          candidate === null && delta > 0 ? 0 : width,
+        ) + "px",
+      );
+    }
   }
   function endNav(e: ReactTouchEvent<HTMLElement>, zone: string) {
-    const start = navGesture.current;
-    navGesture.current = null;
-    if (!start || start.zone !== zone || e.changedTouches.length !== 1) return;
-    const direction = finishContentSwipe(
-      start.point,
-      e.changedTouches[0],
-      Date.now(),
-    );
+    const start = navGesture.current,
+      point = e.changedTouches[0];
+    const direction =
+      start?.zone === zone &&
+      e.changedTouches.length === 1 &&
+      point.identifier === start.finger
+        ? releaseDrag(start, point, Date.now(), 48)
+        : null;
+    if (start?.axis === "x" || direction)
+      ignoreTapUntil.current = Date.now() + 380;
+    clearNav();
     if (!direction) return;
-    ignoreTapUntil.current = Date.now() + 380;
     if (zone === "back") {
       if (direction === "right" && path !== backHref) router.push(backHref);
       return;
     }
     const next = adjacentSection(dockIndex, dockRoutes.length + 1, direction);
+    const dock = bottomBar.current;
+    if (next !== null && dock) {
+      dock.style.setProperty("--ft-dock-pending", String(next));
+      if (pendingDockTimer.current !== null)
+        window.clearTimeout(pendingDockTimer.current);
+      pendingDockTimer.current = window.setTimeout(
+        () => dock.style.removeProperty("--ft-dock-pending"),
+        650,
+      );
+    }
     if (next === dockRoutes.length) {
-      menuOpener.current = bottomBar.current?.querySelector("button") ?? null;
+      menuOpener.current = dock?.querySelector("button") ?? null;
       setOpen(true);
     } else if (next !== null) router.push(dockRoutes[next]);
   }
@@ -253,10 +371,9 @@ export function Shell({
         className="mobile-bar"
         data-route-back={dockIndex < 0 ? "" : undefined}
         onTouchStart={(e) => dockIndex < 0 && startNav(e, "back")}
+        onTouchMove={(e) => dockIndex < 0 && moveNav(e, "back")}
         onTouchEnd={(e) => dockIndex < 0 && endNav(e, "back")}
-        onTouchCancel={() => {
-          navGesture.current = null;
-        }}
+        onTouchCancel={clearNav}
         onClickCapture={suppressSwipeClick}
       >
         {dockIndex < 0 ? (
@@ -485,10 +602,9 @@ export function Shell({
         data-active-tab={activeDock}
         aria-label="Acces rapid"
         onTouchStart={(e) => startNav(e, "dock")}
+        onTouchMove={(e) => moveNav(e, "dock")}
         onTouchEnd={(e) => endNav(e, "dock")}
-        onTouchCancel={() => {
-          navGesture.current = null;
-        }}
+        onTouchCancel={clearNav}
         onClickCapture={suppressSwipeClick}
       >
         <Link

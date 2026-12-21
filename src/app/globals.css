@@ -485,7 +485,12 @@
     bottom: var(--dock-pad);
     width: calc((100% - var(--dock-pad) * 2) / 5);
     left: var(--dock-pad);
-    transform: translateX(calc(var(--dock-index) * 100%));
+    transform: translateX(
+      calc(
+        var(--ft-dock-pending, var(--dock-index)) * 100% +
+          var(--ft-dock-drag, 0px)
+      )
+    );
     border-radius: 17px;
     background: var(--accent-soft);
     pointer-events: none;
@@ -998,41 +1003,146 @@ dialog.ft-sheet .dialog-body {
   }
 }
 
-.ft-ledger-row[data-transaction-swipe] {
+[data-swipe-disclosure] {
+  position: relative;
   touch-action: pan-y pinch-zoom;
 }
-.ft-row-quick-actions {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
+[data-swipe-disclosure]::after {
+  content: "";
+  position: absolute;
+  inset: 22% 2px 22% auto;
+  width: calc(5px * var(--ft-card-progress, 0));
+  border-radius: 99px;
+  background: var(--accent);
+  pointer-events: none;
 }
-.ft-row-quick-actions :is(button, a) {
-  display: inline-flex;
+
+/* Swipe rows keep their height while an action tray is revealed behind them. */
+.ft-touch-row {
+  --ft-tray-width: 144px;
+  position: relative;
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+  isolation: isolate;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+.ft-touch-row:last-child {
+  border-bottom: 0;
+}
+.ft-touch-row[data-revealed] {
+  --ft-row-rest: calc(-1 * var(--ft-tray-width));
+}
+.ft-touch-row .ft-row-face {
+  position: relative;
+  z-index: 1;
+  background: var(--surface);
+  border-bottom: 0;
+  transform: translate3d(
+    var(--ft-row-translate, var(--ft-row-rest, 0px)),
+    0,
+    0
+  );
+}
+.ft-touch-row :is(.ft-ledger-copy, .ft-ledger-amount, .orbit-ledger-icon) {
+  cursor: pointer;
+}
+.ft-row-action-tray {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--ft-tray-width);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.ft-row-action-tray :is(button, a) {
+  display: flex;
   align-items: center;
-  gap: 0.4rem;
-  min-height: 44px;
-  padding: 0.35rem 0.8rem;
-  border-radius: 0.75rem;
+  justify-content: center;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.3rem;
+  padding-inline: 0.2rem;
+  font-size: 0.74rem;
+  font-weight: 670;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ft-row-action-tray a {
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 0.85rem;
-  font-weight: 650;
 }
-.ft-row-quick-actions :is(button, a):hover {
-  background: var(--surface-hover);
+.ft-row-action-tray :is(button, a):focus-visible {
+  outline-offset: -4px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ft-row-quick-actions {
-    animation: ft-row-reveal 170ms ease-out both;
-  }
-  @keyframes ft-row-reveal {
-    from {
-      opacity: 0;
-      transform: translateX(12px);
-    }
+  .ft-touch-row:not([data-swiping]) .ft-row-face {
+    transition: transform 245ms cubic-bezier(0.22, 0.86, 0.25, 1);
   }
 }
-[data-swipe-disclosure] {
-  touch-action: pan-y pinch-zoom;
+@media (prefers-reduced-motion: reduce) {
+  .ft-touch-row .ft-row-face {
+    transform: none;
+  }
+  .ft-touch-row[data-revealed] .ft-row-face {
+    border-inline-end: 4px solid var(--accent);
+  }
+  .ft-touch-row[data-revealed] .ft-row-action-tray {
+    position: relative;
+    width: 100%;
+    min-height: 44px;
+  }
+  .ft-touch-row:not([data-revealed]) .ft-row-face {
+    box-shadow: inset calc(-5px * var(--ft-row-progress, 0)) 0 var(--accent);
+  }
+}
+
+@media (max-width: 640px) {
+  .mobile-tabs.ft-mobile-dock[data-dock-dragging]::before {
+    transition: none;
+  }
+  .ft-mobile-dock[data-dock-preview="0"] > :nth-child(1),
+  .ft-mobile-dock[data-dock-preview="1"] > :nth-child(2),
+  .ft-mobile-dock[data-dock-preview="2"] > :nth-child(3),
+  .ft-mobile-dock[data-dock-preview="3"] > :nth-child(4),
+  .ft-mobile-dock[data-dock-preview="4"] > :nth-child(5) {
+    color: var(--accent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-tabs.ft-mobile-dock::before {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .sidebar.open {
+    transform: translateX(var(--ft-drawer-drag, 0px));
+    touch-action: pan-y pinch-zoom;
+  }
+  .sidebar.open[data-drawer-dragging] {
+    transition: none;
+  }
+}
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  .sidebar {
+    transition:
+      transform 245ms cubic-bezier(0.22, 0.86, 0.25, 1),
+      visibility 0s linear 245ms;
+  }
+  .sidebar.open {
+    transition:
+      transform 245ms cubic-bezier(0.22, 0.86, 0.25, 1),
+      visibility 0s;
+  }
+}
+
+.dialog[data-mobile-sheet][data-sheet-exiting] {
+  transition: transform 165ms cubic-bezier(0.45, 0, 0.92, 0.7);
+}
+@media (hover: none) {
+  .ft-row-action-tray :is(a, button):active {
+    filter: brightness(0.85);
+  }
+  .mobile-tabs.ft-mobile-dock :is(a, button):active .ft-dock-icon {
+    opacity: 0.7;
+  }
 }

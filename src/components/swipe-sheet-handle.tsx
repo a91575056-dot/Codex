@@ -1,5 +1,5 @@
 "use client";
-import { useRef, type PointerEvent } from "react";
+import { useEffect, useRef, type PointerEvent } from "react";
 import { qualifySheetPull, type SwipeStart } from "@/lib/swipe-gesture";
 
 export function SwipeSheetHandle({
@@ -8,8 +8,17 @@ export function SwipeSheetHandle({
   dialog: React.RefObject<HTMLDialogElement | null>;
 }) {
   const drag = useRef<(SwipeStart & { pointer: number }) | null>(null);
+  const timer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+    },
+    [],
+  );
+
   function reset() {
     drag.current = null;
+    if (dialog.current?.hasAttribute("data-sheet-exiting")) return;
     dialog.current?.removeAttribute("data-sheet-dragging");
     dialog.current?.style.removeProperty("--ft-sheet-offset");
   }
@@ -18,6 +27,7 @@ export function SwipeSheetHandle({
       !e.isPrimary ||
       e.pointerType === "mouse" ||
       !dialog.current?.open ||
+      dialog.current.hasAttribute("data-sheet-exiting") ||
       !window.matchMedia("(max-width: 640px)").matches ||
       e.clientX < 44 ||
       e.clientX > window.innerWidth - 44
@@ -55,8 +65,23 @@ export function SwipeSheetHandle({
     const point = drag.current;
     if (!point || point.pointer !== e.pointerId) return;
     const dismiss = qualifySheetPull(point, e, Date.now());
-    reset();
-    if (dismiss) dialog.current?.close();
+    const el = dialog.current;
+    if (
+      !dismiss ||
+      !el ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      reset();
+      if (dismiss) el?.close();
+      return;
+    }
+    drag.current = null;
+    el.removeAttribute("data-sheet-dragging");
+    el.dataset.sheetExiting = "";
+    el.style.setProperty("--ft-sheet-offset", el.offsetHeight + 24 + "px");
+    timer.current = window.setTimeout(() => {
+      if (el.open && el.hasAttribute("data-sheet-exiting")) el.close();
+    }, 165);
   }
   return (
     <div

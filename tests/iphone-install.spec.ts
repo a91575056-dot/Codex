@@ -81,6 +81,22 @@ test("mobile navigation switches tabs, preserves the screen edge and closes the 
   await menuButton.click();
   await swipe(menu, 200, 220, 60, 225);
   await expect(menu).not.toBeVisible();
+  await dock.dispatchEvent("touchstart", {
+    touches: [{ identifier: 1, clientX: 220, clientY: 797 }],
+  });
+  await dock.dispatchEvent("touchmove", {
+    touches: [{ identifier: 1, clientX: 195, clientY: 797 }],
+  });
+  await expect(dock).toHaveAttribute("data-dock-preview", "1");
+  expect(
+    await dock.evaluate((el) => el.style.getPropertyValue("--ft-dock-drag")),
+  ).toBe("-25px");
+  await expect(page).toHaveURL(/\/demo$/);
+  await dock.dispatchEvent("touchend", {
+    changedTouches: [{ identifier: 1, clientX: 195, clientY: 797 }],
+  });
+  await expect(dock).not.toHaveAttribute("data-dock-preview", "1");
+  await expect(page).toHaveURL(/\/demo$/);
   await swipe(dock, 245, 797, 90, 796);
   await expect(page).toHaveURL(/\/demo\/transactions$/);
   await expect(dock.getByRole("link", { name: "Tranzacții" })).toHaveAttribute(

@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   beginContentSwipe,
+  dragAxis,
+  releaseDrag,
+  dragWithResistance,
   qualifySheetPull,
   adjacentSection,
   finishContentSwipe,
@@ -49,4 +52,24 @@ test("dock moves to its neighbor without wrapping or changing tab from a seconda
   assert.equal(adjacentSection(4, 5, "left"), null);
   assert.equal(adjacentSection(0, 5, "right"), null);
   assert.equal(adjacentSection(-1, 5, "left"), null);
+});
+
+test("follow the correct drag axis, allow deliberate slow swipes and cancel short ones", () => {
+  const start = { clientX: 170, clientY: 300, at: 0, axis: null, finger: 0 };
+  assert.equal(dragAxis(start, { clientX: 176, clientY: 304 }, null), null);
+  assert.equal(dragAxis(start, { clientX: 157, clientY: 303 }, null), "x");
+  assert.equal(dragAxis(start, { clientX: 160, clientY: 319 }, null), "y");
+  assert.equal(
+    releaseDrag(start, { clientX: 118, clientY: 302 }, 1400),
+    "left",
+  );
+  assert.equal(releaseDrag(start, { clientX: 137, clientY: 301 }, 100), "left");
+  assert.equal(releaseDrag(start, { clientX: 141, clientY: 300 }, 100), null);
+  assert.equal(
+    releaseDrag({ ...start, axis: "y" }, { clientX: 70, clientY: 300 }, 100),
+    null,
+  );
+  assert.equal(dragWithResistance(-75, -144, 0), -75);
+  assert.equal(dragWithResistance(-244, -144, 0), -158);
+  assert.equal(dragWithResistance(60, -144, 0), 13.2);
 });
