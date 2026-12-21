@@ -1,0 +1,978 @@
+import { badge, station } from "./badges";
+import kitUrl from "./atelier.glb?url";
+import {
+  createElement,
+  Wheat,
+  Flame,
+  Package,
+  ShoppingBasket,
+  Truck,
+  Warehouse,
+  Coffee,
+  Flower2,
+  Store,
+} from "lucide";
+import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { Actor } from "../v6/actors";
+import { Walker } from "../v6/session";
+import { Game, shops, available, stages, trained } from "./game";
+import { Pt, Box, free, route, post, blocks, spots } from "./layout";
+
+export async function world(
+  g: Game,
+  arrive: (i: number) => void,
+  choose: (s: number) => void,
+  quick: (i: number) => boolean = () => false,
+) {
+  const canvas = document.querySelector("canvas")!,
+    labels = document.querySelector("main")!;
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+  });
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(40, 1, 0.15, 100);
+  const sun = new T.DirectionalLight(0xffead2, 1.96);
+  sun.position.set(4, 9, 6);
+  const glow = new T.PointLight(0xff9c44, 6, 3.5);
+  scene.add(new T.HemisphereLight(0xfff8ed, 0xffc699, 1.75), sun, glow);
+  const loader = new GLTFLoader();
+  const [bakery, human, lod, kit] = await Promise.all([
+    ...["bakery", "human", "street"].map((n) =>
+      loader.loadAsync("/" + n + ".glb"),
+    ),
+    loader.loadAsync(kitUrl),
+  ]);
+  const player = new Walker({ x: 0, z: 0 });
+  const actors: Actor[] = [];
+  function actor(i: number) {
+    if (!actors[i]) {
+      actors[i] = new Actor(human, i, lod);
+      const root = actors[i].root;
+      root.scale.setScalar(i === 0 ? 1.16 : 1.04);
+      if (i === 0) {
+        const toque = kit.scene.getObjectByName("Toque")!.clone();
+        toque.position.y = 1.68;
+        root.add(toque);
+      }
+      scene.add(root);
+    }
+    return actors[i];
+  }
+  actor(0);
+  let half = 3.5,
+    boxes: Box[] = [],
+    targets: Pt[] = [],
+    workers: { w: Walker; id: number }[] = [],
+    venue = 0;
+  let selected = -1,
+    goal = -1,
+    gesture = 0,
+    place = -1,
+    cinema = false;
+  const design = document.body.dataset.design;
+  const tone = design === "A" ? 1 : design === "C" ? 2 : 0;
+  sun.color.setHex([0xffe6c0, 0xffd2b2, 0xd4ddff][tone]);
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  const lacquer = () =>
+    ["Lagoon", "Paprika", "Plum"][g.paint ? g.paint - 1 : tone];
+  let panX = 0,
+    panZ = 0,
+    scale = 1;
+  let angle = design === "A" ? 0.37 : design === "C" ? -0.27 : 0.12,
+    pitch = design === "A" ? 0.77 : design === "C" ? 0.54 : 0.69,
+    zoom = design === "A" ? 1.08 : design === "C" ? 1.25 : 1.125,
+    dpr = Math.min(1.6, devicePixelRatio);
+  const sceneRoot = new T.Group();
+  scene.add(sceneRoot);
+  const vapour = new T.InstancedMesh(
+    new T.IcosahedronGeometry(1, 0),
+    new T.MeshBasicMaterial({
+      color: 0xfffbea,
+      transparent: true,
+      opacity: 0.32,
+      depthWrite: false,
+    }),
+    6,
+  );
+  const puff = new T.Object3D();
+  vapour.frustumCulled = false;
+  scene.add(vapour);
+  const trash = new Set<{ dispose(): void }>();
+  const guests = Array.from({ length: 4 }, (_, i) => {
+    const w = new Walker({ x: 1.9 - i * 0.67, z: 3.28 });
+    w.yaw = Math.PI;
+    return w;
+  });
+
+  let built = 0;
+  const building: T.Object3D[] = [];
+  function piece(name: string, x: number, y: number, z: number, scale = 1) {
+    const obj = kit.scene.getObjectByName(name)!.clone();
+    obj.position.set(x, y, z);
+    obj.scale.setScalar(scale);
+    sceneRoot.add(obj);
+    return obj;
+  }
+  // A single instanced draw for each product including its trip between stations.
+  function stock(name: string) {
+    const m = kit.scene.getObjectByName(name) as T.Mesh;
+    const inst = new T.InstancedMesh(m.geometry, m.material, 20);
+    inst.frustumCulled = false;
+    inst.count = 0;
+    scene.add(inst);
+    return inst;
+  }
+  const goods = ["Bread0", "Bread1", "Bread2", "Parcel"].map(stock);
+  const unit = new T.Object3D();
+  let delivery: Walker | undefined,
+    lastJob = -1;
+
+  function goodsFrame(t: number) {
+    for (const pool of goods) pool.count = 0;
+    if (venue) return;
+    function add(kind: number, x: number, y: number, z: number) {
+      const m = goods[kind];
+      if (m.count === 20) return;
+      unit.position.set(x, y, z);
+      unit.updateMatrix();
+      m.setMatrixAt(m.count++, unit.matrix);
+    }
+    for (let j = 0; j < 3; j++) {
+      const p = targets[[1, 2, 4][j]];
+      g.bins[j]
+        .slice(0, 4)
+        .forEach((q, n) =>
+          add(
+            j === 2 ? 3 : q,
+            p.x + (n % 2) * 0.39 - 0.64,
+            j === 1 ? (g.stage === 0 ? 1.75 : 2.12) : 1.05,
+            p.z + 0.29 - Math.floor(n / 2) * 0.31,
+          ),
+        );
+    }
+    if (player.walking && acting && goal > 0)
+      add(
+        goal === 3 || goal === 5 ? 3 : g.recipe,
+        player.x + 0.39 * Math.sin(player.yaw),
+        1.08,
+        player.z + 0.39 * Math.cos(player.yaw),
+      );
+    if (delivery?.walking)
+      add(
+        3,
+        delivery.x + 0.33 * Math.sin(delivery.yaw),
+        0.94,
+        delivery.z + 0.33 * Math.cos(delivery.yaw),
+      );
+    const shop = targets[3];
+    for (let n = 0; n < Math.min(3, g.bins[2].length); n++)
+      add(
+        g.bins[2][n],
+        shop.x - 0.46 + n * 0.47,
+        g.stage ? 1.51 : 0.94,
+        shop.z,
+      );
+    for (let j = 0; j < Math.min(4, Math.ceil(g.raw / 3)); j++)
+      add(3, targets[0].x - 0.56 + j * 0.36, 1.33, targets[0].z + 0.22);
+    if (g.stage >= 3 && g.bins[2].length) {
+      const p = targets[5];
+      add(3, p.x - 0.67 + (1.34 * (t % 2500)) / 2500, 1.08, p.z);
+    }
+    for (const m of goods) if (m.count) m.instanceMatrix.needsUpdate = true;
+  }
+  let sale = 0,
+    previous = g.sold;
+  const marker = new T.Mesh(
+    new T.RingGeometry(0.26, 0.3, 32),
+    new T.MeshBasicMaterial({ color: 0xfabc44, side: T.DoubleSide }),
+  );
+  marker.rotation.x = -Math.PI / 2;
+  scene.add(marker);
+  const pick = new T.Raycaster(),
+    plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
+  const target = new T.Vector3(),
+    focus = new T.Vector3();
+  const mats = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.7,
+  });
+  const props: T.BufferGeometry[] = [];
+  function banner(
+    title: string,
+    x: number,
+    y: number,
+    z: number,
+    width: number,
+  ) {
+    const c = document.createElement("canvas");
+    c.width = 768;
+    c.height = 128;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = g.stage === 4 ? "#792c28" : "#143d36";
+    ctx.fillRect(0, 0, 768, 128);
+    ctx.fillStyle = ctx.strokeStyle = "#ffe2a4";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(8, 8, 752, 112);
+    ctx.font = "bold 65px Georgia";
+    ctx.textAlign = "center";
+    ctx.fillText(title, 384, 87);
+    const map = new T.CanvasTexture(c);
+    map.colorSpace = T.SRGBColorSpace;
+    const geo = new T.PlaneGeometry(width, width / 6),
+      mat = new T.MeshBasicMaterial({ map });
+    const mesh = new T.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    sceneRoot.add(mesh);
+    trash.add(geo);
+    trash.add(mat);
+    trash.add(map);
+  }
+
+  function box(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    color: number,
+  ) {
+    const geo = new T.BoxGeometry(w, h, d).translate(x, y, z);
+    const rgb = new T.Color(color),
+      colors = new T.Float32BufferAttribute(new Float32Array(72), 3);
+    for (let j = 0; j < 24; j++) colors.setXYZ(j, rgb.r, rgb.g, rgb.b);
+    geo.setAttribute("color", colors);
+    props.push(geo);
+  }
+  function model(
+    name: string,
+    x: number,
+    z: number,
+    sx = 1,
+    sy = 1,
+    sz = 1,
+    ox = 0,
+    oz = 0,
+  ) {
+    const obj = bakery.scene.getObjectByName(name)!.clone();
+    obj.scale.set(sx, sy, sz);
+    obj.position.set(x - ox * sx, 0, z - oz * sz);
+    sceneRoot.add(obj);
+    return obj;
+  }
+  const gold = 0xd69842,
+    jade = 0x155345,
+    oak = 0x914c2c,
+    cream = 0xffe1aa;
+  function rack(x: number, z: number, height: number, color: number) {
+    box(x, height * 0.5, z, 1.76, height, 1.02, color);
+    box(x, height, z, 1.84, 0.09, 1.07, cream);
+    for (const j of [-0.42, 0.42]) {
+      box(x + j, height * 0.5, z + 0.518, 0.75, height * 0.8, 0.03, oak);
+      box(x + j, height * 0.69, z + 0.557, 0.21, 0.036, 0.046, gold);
+    }
+  }
+  function build() {
+    const k = g.stage;
+    half = stages[k].width / 2;
+    boxes = blocks(g);
+    targets = g.slots.slice(0, k >= 3 ? 6 : 5).map((_, i) => post(g, i));
+    if (k < 2) {
+      const planks = [
+        [0xe1a363, 0xeab173, 0xe6a76c],
+        [0xf2bd88, 0xd99960, 0xefad6a],
+        [0xdeb390, 0xe2bd9e, 0xd3a587],
+      ][tone];
+      box(0, -0.064, 0, half * 2, 0.1, 8.2, 0x8c4929);
+      for (let j = 0; j < 20; j++) {
+        const joint = (((j * 7) % 11) - 5) * 0.39;
+        for (const [l, r] of [
+          [-half, joint],
+          [joint, half],
+        ])
+          box(
+            (l + r) * 0.5,
+            -0.033,
+            j * 0.41 - 3.89,
+            r - l - 0.009,
+            0.066,
+            0.402,
+            planks[(j + (l === -half ? 1 : 0)) % 3],
+          );
+      }
+      for (const z of [-1, 1])
+        box(0, 0.005, z, half * 2, 0.006, 0.026, 0xffda99);
+    } else model("floor", 0, 0, half / 5);
+    if (k >= 2) {
+      box(
+        0,
+        0.008,
+        0.18,
+        half * 1.22,
+        0.011,
+        1.31,
+        k === 2 ? 0x633532 : 0x335450,
+      );
+      for (const z of [-0.366, 0.728])
+        box(0, 0.018, z, half * 1.22, 0.005, 0.035, gold);
+    }
+    if (k < 3) model("back", 0, 0, half / 5);
+    else {
+      box(0, 1.9, -4, half * 2, 3.8, 0.25, 0x7d5642);
+      for (let x = -half + 1; x < half; x += 2) {
+        box(x, 2.08, -3.84, 1.86, 2.95, 0.08, 0xbad4cf);
+        for (const dx of [-0.88, 0, 0.88])
+          box(x + dx, 2.08, -3.75, 0.065, 3.08, 0.1, 0x284142);
+        for (const y of [1, 2.15, 3.45])
+          box(x, y, -3.74, 1.86, 0.07, 0.1, 0x284142);
+      }
+      for (const side of [-1, 1])
+        box(
+          half * 0.5 * side,
+          0.012,
+          -0.41,
+          half - 0.12,
+          0.01,
+          0.066,
+          0xe8ac4d,
+        );
+    }
+    const trim = [0x137462, 0xc95838, 0x595a90][tone];
+    for (let x = -half - 3; x < half + 4; x += 1.63) {
+      piece("Citrus", x, 2.71, -5.02, 1.28);
+      piece("Citrus", x, -0.44, 6.49, 1.17);
+    }
+    for (const side of [-1, 1])
+      for (let z = -5; z < 6; z += 1.62)
+        piece("Citrus", side * (half + 0.97), -0.45, z, 1.18).rotation.y = 1.57;
+    if (k === 0) {
+      for (const x of [-2, 0, 2]) piece("Valance", x, 3.43, -3.36);
+      piece("Wreath", 0, 2.8, -3.41);
+      for (const x of [-1.48, 1.48]) {
+        box(x, 2.97, -3.37, 0.04, 0.92, 0.04, 0x914422);
+        box(x, 2.5, -3.37, 0.29, 0.29, 0.24, 0xffce6c);
+      }
+    }
+    // A cutaway on a terracotta courtyard, no surrounding district.
+    box(0, -0.28, 0, half * 2 + 0.55, 0.41, 8.66, 0x824526);
+    box(0, -0.51, 0, 85, 0.15, 65, [0x8bac77, 0xd4986f, 0x7e92a7][tone]);
+    for (let x = -12; x <= 12; x += 2)
+      box(x, -0.429, 0, 0.022, 0.012, 30, trim);
+    for (let z = -12; z <= 12; z += 2)
+      box(0, -0.429, z, 32, 0.012, 0.022, trim);
+    for (const x of [-half + 0.85, half - 0.85])
+      piece("Herbs", x, -0.38, 4.68, 1.07);
+    for (let x = -half; x <= half; x += 2.85)
+      piece("Herbs", x, 2.68, -4.6, 1.18);
+    box(0, 2.81, -4.87, half * 2 + 0.8, 0.18, 1.1, oak);
+    if (!k) {
+      for (const x of [-3.25, -1.15, 1.15, 3.25])
+        box(x, 1.8, -3.72, 0.13, 3.63, 0.17, oak);
+      box(0, 3.51, -3.67, 7.2, 0.22, 0.34, oak);
+    } else if (k === 1) {
+      for (let x = -3.6; x < 4; x += 1.8) piece("Canopy", x, 3.65, -3.49);
+    } else if (k === 2) {
+      for (let x = -4.5; x <= 4.5; x += 2.25) piece("Arch", x, 0, -3.53, 1.29);
+      for (const x of [-4.75, 4.75]) piece("Herbs", x, 0.04, 2.89, 0.81);
+    }
+    model("left", -half, 0, 0.6, 1, 1, -5, 0);
+    const p = targets;
+    if (k === 1) banner("M I E Z", 0, 3.02, -3.59, 2.9);
+    if (k === 2) banner("P Â T I S S E R I E", 0, 3.38, -3.57, 4.2);
+    if (g.modules & 1) building.push(piece("Store", p[0].x, 0, p[0].z));
+    else
+      model(
+        "storage",
+        p[0].x,
+        p[0].z,
+        0.67,
+        k === 0 ? 0.54 : 0.91,
+        0.84,
+        3.3,
+        -3.45,
+      );
+    if (!k) model("workbench", p[1].x, p[1].z, 0.72, 0.92, 0.88, -2.6, -0.45);
+    if (k > 0 || g.modules & 4) building.push(piece("Oven", p[2].x, 0, p[2].z));
+    else piece("Hearth", p[2].x, 0, p[2].z);
+    glow.position.set(p[2].x, 1, p[2].z + 1);
+    glow.intensity = k ? 1.8 : 3;
+    if (k > 0) piece(lacquer(), p[1].x, 0, p[1].z);
+    if (g.modules & 8) building.push(piece("Display", p[3].x, 0, p[3].z));
+    else if (k === 0) {
+      piece(lacquer(), p[3].x, 0, p[3].z).scale.x = 1.44;
+      banner("M I E Z", p[3].x, 0.49, p[3].z + 0.6, 1.5);
+      for (let j = -1; j <= 1; j++)
+        piece("Bread1", p[3].x + j * 0.46, 1.01, p[3].z - 0.26);
+    } else {
+      for (const name of ["shopfront", "glass"])
+        model(name, p[3].x, p[3].z, 0.7, 1, 0.93, -0.4, 1.9);
+    }
+    if (g.modules & 16) building.push(piece("Sealer", p[4].x, 0, p[4].z));
+    else piece(lacquer(), p[4].x, 0, p[4].z);
+    for (let j = 0; j <= Math.min(3, k); j++) {
+      box(p[4].x - 0.43, 0.99 + j * 0.18, p[4].z, 0.68, 0.17, 0.51, 0xd38a42);
+      box(p[4].x - 0.43, 1.08 + j * 0.18, p[4].z, 0.09, 0.012, 0.52, cream);
+    }
+    if (k >= 2) {
+      model("fixtures", 0, 0);
+      box(0, 3.36, -3.66, half * 2, 0.13, 0.3, gold);
+      for (const x of [-half + 0.72, half - 0.72])
+        for (let j = 0; j < 3; j++) {
+          box(x, 0.83 + j * 0.75, -3.73, 1.15, 0.08, 0.3, gold);
+          for (let n = -1; n <= 1; n++)
+            box(
+              x + n * 0.3,
+              1.05 + j * 0.75,
+              -3.72,
+              0.18,
+              0.39,
+              0.17,
+              n ? jade : cream,
+            );
+        }
+    }
+    if (k >= 3) {
+      const beam = k === 4 ? 0x782e24 : 0x225553;
+      box(0, 3.68, -3.9, half * 2, 0.68, 0.41, beam);
+      for (const x of [-half + 0.25, -3.98, 3.98, half - 0.25]) {
+        box(x, 2, -3.59, 0.17, 4, 0.12, beam);
+        box(x, 3.92, -3.59, 0.34, 0.16, 0.31, gold);
+      }
+      for (const side of [-1, 1]) {
+        for (let j = 0; j < 3; j++) {
+          box(5.32 * side, 1.5 + j * 0.47, -3.48, 2.15, 0.32, 0.21, 0x41616a);
+          box(5.32 * side, 1.49 + j * 0.47, -3.34, 2.14, 0.17, 0.1, 0xb7d6cd);
+        }
+      }
+      banner(
+        k === 3
+          ? "M I E Z    •    04"
+          : "M I E Z    /    " + String(g.partners + 1).padStart(2, "0"),
+        0,
+        3.85,
+        -3.4,
+        6,
+      );
+
+      const { x, z } = p[5];
+      building.push(piece("Belt", x, 0, z));
+      if (g.modules & 32) {
+        box(x, 1.65, z - 0.25, 1.8, 0.14, 0.18, jade);
+        for (const dx of [-0.8, 0.8])
+          box(x + dx, 1.26, z - 0.25, 0.11, 0.85, 0.12, jade);
+      }
+      for (const s of [-1, 1]) {
+        const x = s * (half - 0.28);
+        box(x, 1.48, -3.55, 0.22, 2.96, 0.24, jade);
+        box(x, 2.96, -3.55, 0.37, 0.11, 0.4, gold);
+      }
+    }
+    if (k === 4) {
+      for (const x of [-6, 6]) {
+        banner(x < 0 ? "Z O R I" : "F L O R A", x, 3.6, -3.31, 3.4);
+        box(x, 0.012, 2.2, 2.5, 0.022, 2.55, 0x8d4426);
+
+        rack(x, 2.16, 0.92, 0x143f43);
+        boxes.push({ x, z: 2.16, w: 1.84, d: 1.22 });
+        for (let j = 0; j < 3; j++)
+          box(
+            x - 0.43 + j * 0.45,
+            1.21,
+            2.16,
+            0.39,
+            0.51,
+            0.75,
+            j % 2 ? gold : oak,
+          );
+      }
+    }
+    p.forEach(({ x, z }, i) => {
+      if (!available(g, i)) return;
+      box(x, 0.019, z, i === 3 ? 2.58 : 1.98, 0.015, 1.32, 0x835638);
+      for (let n = 0; n < g.equipment[i]; n++)
+        box(x - 0.3 + n * 0.3, 0.46, z + 0.623, 0.21, 0.29, 0.039, gold);
+      if (i === 1 && g.modules & 2)
+        building.push(piece("Mixer", x + 0.41, 1.01, z + 0.12));
+      if (g.staff & (1 << i)) {
+        const w = new Walker({ x, z: z + (z > 1 ? -1 : 1) });
+        w.x += 0.46;
+        w.yaw = z > 1 ? 0 : Math.PI;
+        workers.push({ w, id: i });
+      }
+    });
+  }
+  // Only fixed decor is grouped. Moving equipment keeps independent transforms.
+  function instanceDecor() {
+    for (const name of [
+      "Herbs",
+      "Canopy",
+      "Arch",
+      "Bread1",
+      "Citrus",
+      "Valance",
+    ]) {
+      const source = kit.scene.getObjectByName(name);
+      if (!(source instanceof T.Mesh)) continue;
+      const parts = sceneRoot.children.filter(
+        (child) =>
+          child instanceof T.Mesh && child.geometry === source.geometry,
+      );
+      if (parts.length < 2) continue;
+      const batch = new T.InstancedMesh(
+        source.geometry,
+        source.material,
+        parts.length,
+      );
+      parts.forEach((part, i) => {
+        part.updateMatrix();
+        batch.setMatrixAt(i, part.matrix);
+        sceneRoot.remove(part);
+      });
+      batch.computeBoundingSphere();
+      sceneRoot.add(batch);
+      trash.add(batch);
+    }
+  }
+  let acting = false;
+  let generation = 0;
+  async function rebuild(loc = venue) {
+    const serial = ++generation;
+    venue = loc;
+    place = -1;
+    selected = goal = -1;
+    panX = panZ = 0;
+    acting = false;
+    player.path = [];
+    workers = [];
+    delivery = undefined;
+    lastJob = -1;
+    targets = [];
+    labels.replaceChildren();
+    building.length = 0;
+    sceneRoot.clear();
+    trash.forEach((t) => t.dispose());
+    trash.clear();
+    actors.forEach((a, i) => (a.root.visible = !i));
+    glow.visible = !loc;
+    if (!loc) build();
+    else {
+      const { createShops, centre } = await import("../v6/shops");
+      if (serial !== generation) return;
+      const kind = loc === 2 ? "flora" : "cafe",
+        shop = createShops(kind),
+        cx = centre[kind];
+      const room = shop.group.children[0];
+      room.position.x = 0;
+      room.getObjectByName("front")!.visible = false;
+      room.getObjectByName("east")!.visible = false;
+      room.traverse((o) => {
+        if (o instanceof T.Mesh) {
+          trash.add(o.geometry);
+          trash.add(o.material);
+          if (o.material.map) trash.add(o.material.map);
+        }
+      });
+      sceneRoot.add(room);
+      half = 3.45;
+      boxes = shop.obstacles.map((b) => ({ ...b, x: b.x - cx }));
+      targets = [
+        { x: -1.55, z: -1.65 },
+        { x: 0, z: -1.65 },
+        { x: 1.55, z: -1.65 },
+      ];
+      box(0, -0.48, 0, 85, 0.27, 70, 0x70977b);
+      for (const x of [-2.8, 2.8]) piece("Herbs", x, -0.28, 3.69);
+      const b = shops(g)[loc - 1];
+      if (loc > 2) {
+        banner("M I E Z   /   " + (loc - 2), 0, 2.97, -3.83, 4.16);
+        piece("Display", -1.55, 0.04, 1.43);
+        boxes.push({ x: -1.55, z: 1.43, w: 1.86, d: 1.22 });
+        piece("Canopy", 0, 3.42, -3.7);
+      }
+      for (let j = 0; j < b.level; j++)
+        box(
+          -1.4 + j * 0.9,
+          1.2,
+          -1.34,
+          0.42,
+          0.25,
+          0.24,
+          loc === 1 ? jade : 0xbf5278,
+        );
+      if (b.barista) workers.push({ w: new Walker({ x: 0, z: -2.81 }), id: 1 });
+    }
+    if (loc) {
+      box(0, -0.46, 0, 70, 0.1, 70, 0x94af78);
+      for (let x = -8; x < 9; x += 1.65)
+        for (const z of [-5.55, 6]) piece("Citrus", x, -0.35, z);
+    }
+    instanceDecor();
+    if (props.length) {
+      const geo = mergeGeometries(props)!;
+      props.splice(0).forEach((p) => p.dispose());
+      trash.add(geo);
+      sceneRoot.add(new T.Mesh(geo, mats));
+    }
+    if (!free(player, boxes, half)) {
+      player.x = 0;
+      player.z = 0;
+    }
+    built = performance.now();
+    markers();
+  }
+  let links: { el: HTMLButtonElement; p: Pt; y: number }[] = [];
+  function markers() {
+    labels.replaceChildren();
+    links = [];
+    const placing = place >= 0;
+    (placing ? spots(g) : targets).forEach((p, i) => {
+      if (
+        placing
+          ? (g.slots.includes(i) && available(g, g.slots.indexOf(i))) || i >= 9
+          : !venue && !available(g, i)
+      )
+        return;
+      const el = document.createElement("button");
+      if (placing) el.textContent = "+";
+      else
+        el.innerHTML = badge(
+          venue
+            ? (["sack", "bun", "trade"][i] as "sack" | "bun" | "trade")
+            : station[i],
+        );
+      el.className = placing ? "free" : "pin";
+      el.dataset.index = String(i);
+      el.onclick = () => (placing ? choose(i) : direct(i));
+      labels.append(el);
+      links.push({
+        el,
+        p,
+        y: placing
+          ? 0.25
+          : venue
+            ? 1.7
+            : i === 2
+              ? 1.87 + g.stage * 0.39
+              : i === 0
+                ? 1.8
+                : 1.37,
+      });
+    });
+  }
+
+  function direct(i: number) {
+    go(i);
+    acting = quick(i);
+    if (acting) gesture = performance.now() + 900;
+  }
+  function go(i: number, p = targets[i]) {
+    acting = false;
+    panX = panZ = 0;
+    if (!p) return;
+    selected = -1;
+    goal = i;
+    const end = i < 0 ? p : { x: p.x, z: p.z + (p.z > 1 ? -1 : 1) };
+    player.path = route(player, end, boxes, half);
+    const last = player.path.at(-1) || player;
+    marker.position.set(last.x, 0.025, last.z);
+  }
+  await rebuild();
+  const points = new Map<number, { x: number; y: number }>();
+  let moveDistance = 0;
+  canvas.onpointerdown = (e) => {
+    points.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    canvas.setPointerCapture(e.pointerId);
+    if (points.size === 1) moveDistance = 0;
+  };
+  canvas.onpointermove = (e) => {
+    const old = points.get(e.pointerId);
+    if (!old) return;
+    const dx = e.clientX - old.x,
+      dy = e.clientY - old.y;
+    moveDistance += Math.hypot(dx, dy);
+    const second = [...points.values()].find((p) => p !== old);
+    if (second) {
+      panX = T.MathUtils.clamp(
+        panX - (dx * Math.cos(angle) - dy * Math.sin(angle)) * 0.012,
+        -half,
+        half,
+      );
+      panZ = T.MathUtils.clamp(
+        panZ - (dy * Math.cos(angle) + dx * Math.sin(angle)) * 0.012,
+        -3,
+        3,
+      );
+      zoom = T.MathUtils.clamp(
+        zoom +
+          (Math.hypot(second.x - e.clientX, second.y - e.clientY) -
+            Math.hypot(second.x - old.x, second.y - old.y)) *
+            0.003,
+        0.72,
+        1.9,
+      );
+      moveDistance = 100;
+    } else if (moveDistance > 5) {
+      angle = T.MathUtils.clamp(angle + dx * 0.005, -1.1, 1.1);
+      pitch = T.MathUtils.clamp(pitch + dy * 0.004, 0.31, 1.14);
+    }
+    old.x = e.clientX;
+    old.y = e.clientY;
+  };
+  canvas.onpointercancel = (e) => points.delete(e.pointerId);
+  canvas.onpointerup = (e) => {
+    points.delete(e.pointerId);
+    if (cinema || moveDistance > 7 || place >= 0) return;
+    const r = canvas.getBoundingClientRect();
+    pick.setFromCamera(
+      new T.Vector2(
+        (2 * (e.clientX - r.x)) / r.width - 1,
+        1 - (2 * (e.clientY - r.y)) / r.height,
+      ),
+      camera,
+    );
+    let nearest = Infinity,
+      hit = -1;
+    targets.forEach((p, i) => {
+      const box = new T.Box3(
+        new T.Vector3(p.x - 0.75, 0, p.z - 0.58),
+        new T.Vector3(p.x + 0.75, i === 2 ? 1.75 : 1.15, p.z + 0.58),
+      );
+      if (
+        pick.ray.intersectBox(box, target) &&
+        target.distanceTo(camera.position) < nearest
+      ) {
+        nearest = target.distanceTo(camera.position);
+        hit = i;
+      }
+    });
+    if (hit >= 0) {
+      direct(hit);
+      return;
+    }
+    if (!pick.ray.intersectPlane(plane, target)) return;
+    const id = targets.findIndex(
+      (p, i) =>
+        (venue || available(g, i)) &&
+        Math.abs(p.x - target.x) < 0.92 &&
+        Math.abs(p.z - target.z) < 0.85,
+    );
+    if (id >= 0) direct(id);
+    else go(-1, target);
+  };
+  canvas.onwheel = (e) =>
+    (zoom = T.MathUtils.clamp(zoom - e.deltaY * 0.001, 0.72, 1.9));
+  function resize() {
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+    camera.aspect = canvas.clientWidth / canvas.clientHeight;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  addEventListener("resize", resize);
+  let last = 0,
+    t0 = 0,
+    count = 0,
+    slow = false;
+  function draw(t: number) {
+    requestAnimationFrame(draw);
+    if (document.hidden || t - last < (slow ? 32 : 15)) return;
+    const dt = Math.min(0.09, (t - last) / 1000);
+    last = t;
+    player.speed = 4.3;
+    player.move(dt);
+    if (goal >= 0 && !player.walking) {
+      const i = goal;
+      goal = -1;
+      const p = targets[i];
+      if (p && Math.hypot(player.x - p.x, player.z - p.z) < 1.55) {
+        selected = i;
+        player.facing = Math.atan2(p.x - player.x, p.z - player.z);
+        if (acting) gesture = t + 940;
+        acting = false;
+        arrive(i);
+      }
+    }
+    if (t < gesture && !player.walking)
+      player.motion =
+        selected === 1 ? "mix" : selected === 2 ? "bake" : "serve";
+    actor(0).sync(player, dt, venue === 1 ? -1 : g.recipe);
+    workers.forEach(({ w, id }, j) => {
+      const a = actor(j + 1);
+      w.motion = venue
+        ? "serve"
+        : trained(g, id) && g.jobs[id] > g.time
+          ? id === 1
+            ? "mix"
+            : id === 2
+              ? "bake"
+              : "serve"
+          : "idle";
+      if (!venue && id === 4) {
+        const checkout = targets[3],
+          bench = targets[4];
+        if (!w.walking && delivery === w) {
+          delivery = undefined;
+          w.path = route(
+            w,
+            { x: bench.x + 0.46, z: bench.z + (bench.z > 1 ? -1 : 1) },
+            boxes,
+            half,
+          );
+        } else if (
+          !w.walking &&
+          trained(g, id) &&
+          g.jobs[id] !== lastJob &&
+          g.bins[2].length
+        ) {
+          lastJob = g.jobs[id];
+          delivery = w;
+          w.path = route(w, { x: checkout.x, z: checkout.z - 1 }, boxes, half);
+        }
+        if (w.walking) w.move(dt);
+      }
+      a.sync(w, dt, venue === 1 ? -1 : g.recipe, undefined, 0, 121);
+    });
+    goodsFrame(t);
+    vapour.visible = !venue && g.jobs[2] > g.time;
+    if (vapour.visible) {
+      glow.intensity = 4 + Math.sin(t * 0.018);
+      for (let j = 0; j < 6; j++) {
+        const f = (t * 0.00055 + j / 6) % 1;
+        puff.position.set(
+          targets[2].x + 0.4 + 0.18 * Math.sin(j + t * 0.003),
+          2 + f * 1.35,
+          targets[2].z,
+        );
+        puff.scale.setScalar(0.14 * Math.sin(f * Math.PI));
+        puff.updateMatrix();
+        vapour.setMatrixAt(j, puff.matrix);
+      }
+      vapour.instanceMatrix.needsUpdate = true;
+    } else glow.intensity = g.stage ? 1.8 : 3;
+    for (const m of building)
+      m.scale.y =
+        0.05 + 0.95 * Math.min(1, Math.max(0, t - built) / 470) ** 0.5;
+    if (!venue) {
+      if (previous !== g.sold) {
+        sale = t;
+        previous = g.sold;
+      }
+      guests.forEach((guest, j) => {
+        const id = [8, 7, 10, 11][j];
+        if (!g.line[j]) {
+          if (actors[id]) actors[id].root.visible = false;
+          return;
+        }
+        guest.x =
+          targets[3].x + 0.91 - j * 0.68 + Math.sin(t * 0.001 + j) * 0.045;
+        guest.z = 3.32 + Math.max(0, 1 - (t - sale) / 1000) * 0.18;
+        actor(id).sync(
+          guest,
+          dt,
+          undefined,
+          t - sale < 900 && j === 0 ? "cheer" : "look",
+          0,
+          121,
+        );
+      });
+    }
+    marker.visible = player.walking && !cinema;
+    const a = angle + (cinema ? 0.23 * Math.sin(t * 0.00034) : 0);
+    scale = T.MathUtils.lerp(scale, zoom, Math.min(1, dt * 8));
+    const radius = Math.max(9.8, 6.58 / camera.aspect / 0.72) / scale;
+    const follow = half > 4 ? 0.84 : 0.38;
+    focus.lerp(
+      target.set(panX + player.x * follow, 0.83, panZ + player.z * 0.44),
+      Math.min(1, dt * 6),
+    );
+    camera.position
+      .set(
+        Math.sin(a) * Math.cos(pitch),
+        Math.sin(pitch),
+        Math.cos(a) * Math.cos(pitch),
+      )
+      .multiplyScalar(radius)
+      .add(focus);
+    camera.lookAt(focus);
+    renderer.render(scene, camera);
+    const r = canvas.getBoundingClientRect();
+    if (!cinema) {
+      const positions: { x: number; y: number }[] = [];
+      for (const { el, p, y } of links) {
+        target.set(p.x, y, p.z).project(camera);
+        const x = Math.round(
+          T.MathUtils.clamp(
+            r.left + ((target.x + 1) * r.width) / 2 - 19,
+            5,
+            r.width - 46,
+          ),
+        );
+        let h = Math.round(
+          T.MathUtils.clamp(
+            r.top + ((1 - target.y) * r.height) / 2 - 19,
+            79,
+            r.height * (camera.aspect < 0.85 ? 0.72 : 0.78),
+          ),
+        );
+        const origin = h;
+        for (
+          let j = 1;
+          j <= 12 &&
+          positions.some(
+            (o) => Math.abs(o.x - x) < 42 && Math.abs(o.y - h) < 42,
+          );
+          j++
+        ) {
+          const dy = Math.ceil(j / 2) * 44;
+          h = origin + (j % 2 || origin - dy < 79 ? dy : -dy);
+        }
+        positions.push({ x, y: h });
+        el.style.transform = "translate(" + x + "px," + h + "px)";
+      }
+    }
+    if (++count === 50) {
+      if (t0 && t - t0 > 1250 && !slow) {
+        if (dpr > 1) dpr = Math.max(1, dpr - 0.25);
+        else slow = true;
+        resize();
+      }
+      count = 0;
+      t0 = t;
+    }
+  }
+  requestAnimationFrame(draw);
+  return {
+    go,
+    direct,
+    floor: (x: number, y: number) => {
+      const r = canvas.getBoundingClientRect();
+      pick.setFromCamera(
+        new T.Vector2(
+          (2 * (x - r.x)) / r.width - 1,
+          1 - (2 * (y - r.y)) / r.height,
+        ),
+        camera,
+      );
+      return pick.ray.intersectPlane(plane, new T.Vector3());
+    },
+    rebuild,
+    place: (i: number) => {
+      place = i;
+      markers();
+    },
+    film: (v: boolean) => {
+      cinema = v;
+      resize();
+    },
+    play: () => (gesture = performance.now() + 1100),
+    near: (i: number) => selected === i,
+    stats: () => {
+      const { calls, triangles } = renderer.info.render;
+      return { calls, triangles };
+    },
+  };
+}
