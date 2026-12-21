@@ -30,3 +30,24 @@ export function finishContentSwipe(
   if (Math.abs(dx) < 58 || Math.abs(dx) < Math.abs(dy) * 1.75) return null;
   return dx < 0 ? "left" : "right";
 }
+
+export function qualifySheetPull(
+  start: SwipeStart | null,
+  end: Point,
+  now: number,
+) {
+  if (!start) return false;
+  const dx = Math.abs(end.clientX - start.clientX);
+  const dy = end.clientY - start.clientY;
+  const elapsed = now - start.at;
+  return dy > dx * 1.6 && (dy >= 112 || (dy >= 64 && elapsed <= 300));
+}
+
+export function adjacentSection(
+  index: number,
+  count: number,
+  direction: "left" | "right",
+) {
+  const next = index + (direction === "left" ? 1 : -1);
+  return index >= 0 && index < count && next >= 0 && next < count ? next : null;
+}

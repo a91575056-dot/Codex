@@ -23,7 +23,7 @@ export function EnvelopeCards({
   return (
     <div className="goal-grid envelope-grid ft-studio-ledger ft-orbit-pockets">
       {balances.map((b) => (
-        <Card key={b.id} className="fin-envelope" data-envelope-swipe>
+        <Card key={b.id} className="fin-envelope" data-swipe-disclosure>
           <CardHeader className="fin-envelope-summary">
             <div className="fin-envelope-title">
               <span

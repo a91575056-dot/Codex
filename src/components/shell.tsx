@@ -1,7 +1,12 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type TouchEvent as ReactTouchEvent,
+} from "react";
 import {
   PlusCircle,
   Target,
@@ -11,6 +16,7 @@ import {
   Wallet,
   Settings,
   ChevronRight,
+  ChevronLeft,
   Menu,
   X,
 } from "lucide-react";
@@ -20,6 +26,12 @@ import { ThemeControl } from "./theme-control";
 import { Fragment } from "react";
 import { FinTrackMark } from "./fintrack-mark";
 import { PullToRefresh } from "./pull-to-refresh";
+import {
+  adjacentSection,
+  beginContentSwipe,
+  finishContentSwipe,
+  type SwipeStart,
+} from "@/lib/swipe-gesture";
 const links = [
   ["/", "Panou de control", LayoutDashboard, "Banii tăi"],
   ["/transactions", "Tranzacții", ArrowLeftRight, "Banii tăi"],
@@ -46,9 +58,13 @@ export function Shell({
   const visibleLinks = demo
     ? links.filter(([href]) => href !== "/debts")
     : links;
+  const router = useRouter();
+  const navGesture = useRef<{ zone: string; point: SwipeStart } | null>(null);
+  const ignoreTapUntil = useRef(0);
   const [open, setOpen] = useState(false);
   const sidebar = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const menuOpener = useRef<HTMLButtonElement | null>(null);
   const background = useRef<HTMLDivElement>(null);
   const bottomBar = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -56,7 +72,13 @@ export function Shell({
     let start: { x: number; y: number; time: number } | null = null;
     const begin = (event: TouchEvent) => {
       start = null;
-      if (!media.matches || event.touches.length !== 1) return;
+      if (
+        !open ||
+        !media.matches ||
+        event.touches.length !== 1 ||
+        document.querySelector("dialog[open]")
+      )
+        return;
       const target = event.target as HTMLElement;
       if (
         target.closest(
@@ -65,8 +87,8 @@ export function Shell({
       )
         return;
       const touch = event.touches[0];
-      // Leave the outermost edge to Safari's system back gesture.
-      if (!open && (touch.clientX < 16 || touch.clientX > 40)) return;
+      // The edge belongs to the operating system; the drawer closes from its interior.
+      if (touch.clientX < 16 || touch.clientX > window.innerWidth - 16) return;
       start = { x: touch.clientX, y: touch.clientY, time: Date.now() };
     };
     const end = (event: TouchEvent) => {
@@ -80,7 +102,6 @@ export function Shell({
         Math.abs(dx) > Math.abs(dy) * 2
       ) {
         if (open && dx < 0) setOpen(false);
-        if (!open && dx > 0) setOpen(true);
       }
       start = null;
     };
@@ -105,7 +126,7 @@ export function Shell({
     if (!open) return;
     const content = background.current;
     const tabs = bottomBar.current;
-    const trigger = menuButton.current;
+    const trigger = menuOpener.current ?? menuButton.current;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     if (content) content.inert = true;
@@ -151,16 +172,107 @@ export function Shell({
   ];
   const dockIndex = dockRoutes.indexOf(path);
   const activeDock = open || dockIndex < 0 ? 4 : dockIndex;
+  const backHref =
+    path === "/quick-expense"
+      ? transactions
+      : path === "/iphone"
+        ? prefix + "/settings"
+        : home;
+  const backName =
+    backHref === transactions
+      ? "Tranzacții"
+      : backHref.endsWith("/settings")
+        ? "Setări"
+        : "Panou";
+  function startNav(e: ReactTouchEvent<HTMLElement>, zone: string) {
+    navGesture.current = null;
+    ignoreTapUntil.current = 0;
+    if (
+      e.touches.length !== 1 ||
+      open ||
+      document.querySelector("dialog[open]")
+    )
+      return;
+    if (
+      zone === "back" &&
+      e.target instanceof Element &&
+      e.target.closest(".mobile-bar-actions")
+    )
+      return;
+    const point = beginContentSwipe(
+      e.touches[0],
+      Date.now(),
+      window.innerWidth,
+      null,
+    );
+    if (point) navGesture.current = { zone, point };
+  }
+  function endNav(e: ReactTouchEvent<HTMLElement>, zone: string) {
+    const start = navGesture.current;
+    navGesture.current = null;
+    if (!start || start.zone !== zone || e.changedTouches.length !== 1) return;
+    const direction = finishContentSwipe(
+      start.point,
+      e.changedTouches[0],
+      Date.now(),
+    );
+    if (!direction) return;
+    ignoreTapUntil.current = Date.now() + 380;
+    if (zone === "back") {
+      if (direction === "right" && path !== backHref) router.push(backHref);
+      return;
+    }
+    const next = adjacentSection(dockIndex, dockRoutes.length + 1, direction);
+    if (next === dockRoutes.length) {
+      menuOpener.current = bottomBar.current?.querySelector("button") ?? null;
+      setOpen(true);
+    } else if (next !== null) router.push(dockRoutes[next]);
+  }
+  function suppressSwipeClick(e: React.MouseEvent<HTMLElement>) {
+    if (e.detail > 0 && Date.now() < ignoreTapUntil.current) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }
+  function reselect(e: React.MouseEvent<HTMLAnchorElement>, href: string) {
+    if (path !== href || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey)
+      return;
+    e.preventDefault();
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "instant" : "smooth" });
+  }
   return (
     <>
       <PullToRefresh disabled={open} />
       <a className="skip-link" href="#main">
         Sari la conținut
       </a>
-      <div className="mobile-bar">
-        <Link href={prefix || "/"} className="brand">
-          <FinTrackMark /> FinTrack
-        </Link>
+      <div
+        className="mobile-bar"
+        data-route-back={dockIndex < 0 ? "" : undefined}
+        onTouchStart={(e) => dockIndex < 0 && startNav(e, "back")}
+        onTouchEnd={(e) => dockIndex < 0 && endNav(e, "back")}
+        onTouchCancel={() => {
+          navGesture.current = null;
+        }}
+        onClickCapture={suppressSwipeClick}
+      >
+        {dockIndex < 0 ? (
+          <Link
+            href={backHref}
+            className="ft-mobile-back"
+            aria-label={`Înapoi la ${backName}`}
+          >
+            <ChevronLeft size={21} aria-hidden="true" />
+            <span>{backName}</span>
+          </Link>
+        ) : (
+          <Link href={home} className="brand">
+            <FinTrackMark /> FinTrack
+          </Link>
+        )}
         <div className="mobile-bar-actions">
           <Link
             className="orbit-mobile-capture"
@@ -180,7 +292,10 @@ export function Shell({
             aria-label={open ? "Închide meniul" : "Deschide meniul"}
             aria-expanded={open}
             aria-controls="sidebar"
-            onClick={() => setOpen(!open)}
+            onClick={(e) => {
+              menuOpener.current = e.currentTarget;
+              setOpen(!open);
+            }}
           >
             {open ? <X /> : <Menu />}
           </Button>
@@ -369,37 +484,26 @@ export function Shell({
         className="mobile-tabs ft-mobile-dock"
         data-active-tab={activeDock}
         aria-label="Acces rapid"
+        onTouchStart={(e) => startNav(e, "dock")}
+        onTouchEnd={(e) => endNav(e, "dock")}
+        onTouchCancel={() => {
+          navGesture.current = null;
+        }}
+        onClickCapture={suppressSwipeClick}
       >
-        <a
+        <Link
           href={home}
           aria-current={path === home ? "page" : undefined}
-          onClick={(event) => {
-            if (
-              event.ctrlKey ||
-              event.metaKey ||
-              event.shiftKey ||
-              event.altKey
-            )
-              return;
-            event.preventDefault();
-            if (
-              window.location.pathname === home &&
-              !window.location.search &&
-              !window.location.hash
-            ) {
-              window.history.scrollRestoration = "manual";
-              window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-              window.location.reload();
-            } else window.location.assign(home);
-          }}
+          onClick={(e) => reselect(e, home)}
         >
           <span className="ft-dock-icon">
             <LayoutDashboard size={19} aria-hidden="true" />
           </span>
           <span className="ft-dock-label">Panou</span>
-        </a>
+        </Link>
         <Link
           href={transactions}
+          onClick={(e) => reselect(e, transactions)}
           aria-current={path === transactions ? "page" : undefined}
         >
           <span className="ft-dock-icon">
@@ -409,6 +513,7 @@ export function Shell({
         </Link>
         <Link
           href={prefix + "/budgets"}
+          onClick={(e) => reselect(e, prefix + "/budgets")}
           aria-current={path === prefix + "/budgets" ? "page" : undefined}
         >
           <span className="ft-dock-icon">
@@ -418,6 +523,7 @@ export function Shell({
         </Link>
         <Link
           href={prefix + "/goals"}
+          onClick={(e) => reselect(e, prefix + "/goals")}
           aria-current={path === prefix + "/goals" ? "page" : undefined}
         >
           <span className="ft-dock-icon">
@@ -426,7 +532,10 @@ export function Shell({
           <span className="ft-dock-label">Economii</span>
         </Link>
         <button
-          onClick={() => setOpen(true)}
+          onClick={(e) => {
+            menuOpener.current = e.currentTarget;
+            setOpen(true);
+          }}
           aria-label="Deschide meniul"
           aria-expanded={open}
           aria-controls="sidebar"

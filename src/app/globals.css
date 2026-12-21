@@ -937,3 +937,102 @@ dialog.ft-sheet .dialog-body {
     padding-inline: 0.51rem;
   }
 }
+
+/* Mobile gestures belong to specific surfaces; the OS keeps screen edges. */
+.ft-sheet-grip {
+  display: none;
+}
+@media (max-width: 640px) {
+  .mobile-bar[data-route-back],
+  .mobile-tabs.ft-mobile-dock {
+    touch-action: pan-y pinch-zoom;
+  }
+  .ft-mobile-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.24rem;
+    min-height: 44px;
+    padding-inline: 0.35rem 0.65rem;
+    color: var(--accent);
+    font-weight: 650;
+    border-radius: 0.7rem;
+  }
+  .ft-mobile-back svg {
+    flex: none;
+  }
+  .dialog[data-mobile-sheet] {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 88dvh;
+    margin: 0;
+    border-radius: 1.4rem 1.4rem 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    overscroll-behavior: contain;
+    transform: translateY(var(--ft-sheet-offset, 0px));
+  }
+  .dialog[data-sheet-dragging] {
+    transition: none;
+  }
+  .ft-sheet-grip {
+    height: 29px;
+    display: grid;
+    place-items: center;
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+  }
+  .ft-sheet-grip span {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border-strong);
+  }
+  dialog[data-mobile-sheet] .dialog-head {
+    padding-top: 0.35rem;
+  }
+}
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  .dialog[data-mobile-sheet]:not([data-sheet-dragging]) {
+    transition: transform 170ms ease-out;
+  }
+}
+
+.ft-ledger-row[data-transaction-swipe] {
+  touch-action: pan-y pinch-zoom;
+}
+.ft-row-quick-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.ft-row-quick-actions :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.35rem 0.8rem;
+  border-radius: 0.75rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.ft-row-quick-actions :is(button, a):hover {
+  background: var(--surface-hover);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ft-row-quick-actions {
+    animation: ft-row-reveal 170ms ease-out both;
+  }
+  @keyframes ft-row-reveal {
+    from {
+      opacity: 0;
+      transform: translateX(12px);
+    }
+  }
+}
+[data-swipe-disclosure] {
+  touch-action: pan-y pinch-zoom;
+}

@@ -20,6 +20,7 @@ export function PullToRefresh({ disabled }: { disabled: boolean }) {
       reset();
       if (
         window.innerWidth > 640 ||
+        document.querySelector("dialog[open]") ||
         window.scrollY > 0 ||
         event.touches.length !== 1
       )
@@ -28,7 +29,7 @@ export function PullToRefresh({ disabled }: { disabled: boolean }) {
       if (
         !target.closest("main, .topbar, .mobile-bar") ||
         target.closest(
-          "input, textarea, select, button, a, form, [contenteditable], [data-no-swipe]",
+          "input, textarea, select, button, a, form, dialog, [contenteditable], [data-no-swipe]",
         )
       )
         return;

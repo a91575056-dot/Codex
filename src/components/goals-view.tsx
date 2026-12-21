@@ -1,3 +1,4 @@
+import { SwipeDisclosure } from "./swipe-disclosure";
 import { CalendarDays } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "./ui/card";
 import { Heading, DemoNotice } from "./finance-view";
@@ -79,6 +80,7 @@ export function GoalsView({
             <Card
               key={goal.id}
               data-goal-id={goal.id}
+              data-swipe-disclosure={!demo ? "" : undefined}
               className="ft-goal-card orbit-goal-pocket"
             >
               <CardHeader className="section-heading">
@@ -127,13 +129,12 @@ export function GoalsView({
                 </p>
                 {!demo && (
                   <>
-                    <details className="goal-detail">
-                      <summary>Adaugă o contribuție</summary>
+                    <SwipeDisclosure label="Adaugă o contribuție">
                       <ContributionForm
                         goalId={goal.id}
                         currency={goal.currency}
                       />
-                    </details>
+                    </SwipeDisclosure>
                     <details className="goal-detail">
                       <summary>Editează obiectivul</summary>
                       <GoalForm goal={goal} />
