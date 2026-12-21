@@ -175,3 +175,55 @@ test("FinTrack 2027 shared layout fits key routes in both themes", async ({
   await expect(savings.getByText("Economii dedicate MDL")).toBeVisible();
   await expect(savings.getByText("Economii dedicate EUR")).toBeVisible();
 });
+
+test("the redesigned navigation reaches the interior screens on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/demo");
+  const tabs = page.getByRole("navigation", { name: "Acces rapid" });
+  await tabs.getByRole("link", { name: "Economii", exact: true }).click();
+  await expect(page).toHaveURL("/demo/goals");
+  await expect(
+    page.getByRole("region", { name: "Economii pe monede" }),
+  ).toBeVisible();
+  await expect(
+    tabs.getByRole("link", { name: "Economii", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await page.goto("/demo/analytics");
+  const insights = page.getByRole("navigation", {
+    name: "Perspective financiare",
+  });
+  await insights.getByRole("link", { name: "Rapoarte", exact: true }).click();
+  await expect(page).toHaveURL("/demo/reports");
+  await expect(
+    page.getByRole("region", { name: "Raport demonstrativ" }),
+  ).toBeVisible();
+  await page
+    .locator(".mobile-bar")
+    .getByRole("button", { name: "Deschide meniul" })
+    .click();
+  await expect(
+    page.locator("#sidebar").getByText("Aspect", { exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#sidebar")).not.toBeVisible();
+  const extra = [
+    "/debts",
+    "/recurring",
+    "/transfers",
+    "/import",
+    "/iphone",
+    "/quick-expense",
+    "/demo/decision-lab",
+  ];
+  await page.setViewportSize({ width: 320, height: 760 });
+  for (const route of extra) {
+    await page.goto(route);
+    await expect(page.locator("main h1")).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      route,
+    ).toBeLessThanOrEqual(320);
+  }
+});

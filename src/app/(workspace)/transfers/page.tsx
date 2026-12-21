@@ -1,3 +1,4 @@
+import { JumpLink, SectionFigure } from "@/components/orbit-ui";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { supabaseConfig } from "@/lib/supabase/config";
@@ -32,6 +33,14 @@ export default async function TransfersPage() {
         title="Transferuri între conturi"
         description="Transferurile modifică soldul fiecărui cont. Soldul total, veniturile, cheltuielile și bugetele rămân neschimbate."
       />
+      <SectionFigure
+        kind="wallet"
+        label="Transfer între conturile proprii"
+        value={`${ledger.accounts.length} conturi`}
+        note="Soldul total nu se schimbă."
+      >
+        <JumpLink href="#new-transfer">Transfer nou</JumpLink>
+      </SectionFigure>
       <div className="goal-grid mb-6">
         {ledger.accounts.map((a) => (
           <Card key={a.id}>
@@ -56,7 +65,7 @@ export default async function TransfersPage() {
           </Card>
         ))}
       </div>
-      <Card className="mb-6">
+      <Card id="new-transfer" className="mb-6">
         <CardHeader>
           <CardTitle>Un transfer nou</CardTitle>
         </CardHeader>

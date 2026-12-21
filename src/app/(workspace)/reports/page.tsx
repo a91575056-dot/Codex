@@ -1,3 +1,4 @@
+import { InsightsTabs, SectionFigure } from "@/components/orbit-ui";
 import { FinancialAmount } from "@/components/financial-ui";
 import { cookies } from "next/headers";
 import { transactionsInCurrency } from "@/lib/currency";
@@ -64,6 +65,13 @@ export default async function ReportsPage({
         title="Rapoarte"
         description="Situație financiară pentru intervalul ales, cu export CSV și tipărire."
       />
+      <InsightsTabs active="reports" />
+      <SectionFigure
+        kind="reports"
+        label="Flux net în interval"
+        value={money(report.net / 100, currency)}
+        note={`${range.from} – ${range.to} · ${report.rows.length} tranzacții`}
+      />
       <form method="get" className="filter-form ft-filter mb-6 no-print">
         <label>
           De la
@@ -98,7 +106,6 @@ export default async function ReportsPage({
         {[
           { label: "Venituri în interval", value: report.income },
           { label: "Cheltuieli în interval", value: report.expenses },
-          { label: "Flux net în interval", value: report.net },
         ].map((c) => (
           <Card key={c.label} className="stat-card">
             <span>{c.label}</span>

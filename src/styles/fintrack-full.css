@@ -1,0 +1,372 @@
+/* The balance-first visual language continues through every workspace screen. */
+:root {
+  --orbit-panel: #eef2ff;
+  --orbit-topline: #cdd7ff;
+  --orbit-dense: #f7f8fc;
+  --orbit-header-tint: #eaf0ff;
+}
+:root[data-theme="dark"] {
+  --orbit-panel: #252d49;
+  --orbit-topline: #45537b;
+  --orbit-dense: #21253b;
+  --orbit-header-tint: #242d48;
+}
+.orbit-drawer-theme {
+  display: none;
+}
+
+main[data-fin-section] .page-heading .eyebrow {
+  display: none;
+}
+main[data-fin-section] .page-heading {
+  position: relative;
+  gap: 8px;
+  margin-block: 0 14px;
+  padding: clamp(10px, 2vw, 20px) 0;
+}
+main[data-fin-section] .page-heading h1 {
+  letter-spacing: -0.052em;
+  font-size: clamp(28px, 6vw, 42px);
+}
+main[data-fin-section] .page-heading .subtitle {
+  color: var(--text-secondary);
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+main[data-fin-section]:not([data-fin-section="home"]) .page-heading .subtitle {
+  max-width: 64ch;
+}
+
+.orbit-figure {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: clamp(16px, 3vw, 25px);
+  border-radius: 23px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px 18px;
+  color: #fafbff;
+  background:
+    radial-gradient(ellipse at 108% -34%, #6684ff 0%, transparent 67%),
+    linear-gradient(135deg, #1b2c61, #344ab9 120%);
+  overflow: hidden;
+}
+.orbit-figure-holdings {
+  background:
+    radial-gradient(ellipse at 108% -34%, #ad92f5 0%, transparent 60%),
+    linear-gradient(130deg, #242044, #5447a3);
+}
+.orbit-figure-settings {
+  background:
+    radial-gradient(ellipse at 108% -34%, #657aad 0%, transparent 65%),
+    linear-gradient(130deg, #20243a, #3c467b);
+}
+.orbit-figure-history {
+  color: var(--text);
+  background: var(--orbit-panel);
+}
+.orbit-figure-main {
+  min-width: 0;
+}
+.orbit-figure-main > p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 5px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.orbit-figure-main > strong {
+  display: block;
+  font-size: clamp(25px, 6vw, 43px);
+  letter-spacing: -0.055em;
+  font-weight: 665;
+  line-height: 1.12;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.orbit-figure-main > small {
+  display: block;
+  color: #dbe3ff;
+  margin-top: 4px;
+  line-height: 1.3;
+}
+.orbit-figure-history .orbit-figure-main > small {
+  color: var(--text-secondary);
+}
+.orbit-figure-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid #e6ebff65;
+  padding: 0 12px;
+  background: #ffffff1e;
+  color: #fff;
+  font-size: 12px;
+}
+.orbit-figure-link:hover {
+  background: #ffffff35;
+}
+.orbit-figure-link:focus-visible {
+  outline-color: #fff;
+}
+.orbit-figure .performance-badge {
+  background: #f4f2ffaa;
+  color: #1e2343;
+  padding: 7px 9px;
+}
+
+.orbit-segments {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  background: var(--orbit-panel);
+  width: max-content;
+  max-width: 100%;
+}
+.orbit-segments > a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 41px;
+  padding-inline: 13px;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.orbit-segments > a[aria-current="page"] {
+  background: var(--surface);
+  color: var(--accent);
+}
+.orbit-segments > a:hover {
+  color: var(--accent);
+}
+
+main[data-fin-section] [data-slot="card"] {
+  border-color: var(--border);
+  border-radius: 20px;
+}
+main[data-fin-section] [data-slot="card-title"] {
+  font-weight: 675;
+}
+.orbit-entry.transaction-entry {
+  border-radius: 22px;
+  background: var(--orbit-panel);
+  box-shadow: none;
+}
+.orbit-entry .entry-card-content {
+  align-items: center;
+}
+.orbit-entry .entry-card-content p {
+  color: var(--text-secondary);
+}
+.orbit-filter-disclosure,
+.orbit-tool-disclosure {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--surface);
+  padding-inline: 10px;
+}
+.orbit-tool-disclosure {
+  margin-block: 12px;
+}
+.orbit-filter-disclosure > summary,
+.orbit-tool-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 620;
+  font-size: 13px;
+  list-style: none;
+}
+.orbit-filter-disclosure > summary::-webkit-details-marker,
+.orbit-tool-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.orbit-filter-disclosure > summary::after,
+.orbit-tool-disclosure > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  margin-right: 6px;
+  border: solid var(--accent);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.orbit-filter-disclosure[open] > summary::after,
+.orbit-tool-disclosure[open] > summary::after {
+  transform: rotate(225deg);
+}
+.orbit-filter-disclosure .filter-form {
+  margin-bottom: 10px;
+}
+
+.orbit-ledger-summary {
+  gap: 8px;
+}
+.orbit-ledger-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--orbit-panel);
+  color: var(--accent);
+}
+.orbit-ledger-icon.income {
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+.orbit-savings-deck .ft-savings-tile:first-child {
+  background:
+    radial-gradient(ellipse at 106% -28%, #667cf1, transparent 63%),
+    linear-gradient(130deg, #202b5c, #443f9a);
+}
+.orbit-savings-deck .ft-savings-tile:first-child .ft-tile-unit {
+  background: #eaf0ff;
+  color: #263e9f;
+}
+.orbit-savings-deck .ft-savings-tile:first-child .ft-tile-label {
+  color: #e1e6ff;
+}
+.orbit-goal-pocket .budget-track {
+  border-radius: 99px;
+  height: 8px;
+}
+main[data-fin-section="reports"] .report-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+main[data-fin-section="reports"] .ft-report-metrics .stat-card:last-child {
+  background: var(--surface);
+}
+main[data-fin-section="settings"] .settings-nav {
+  background: var(--orbit-panel);
+  border-radius: 16px;
+  padding: 5px;
+}
+main[data-fin-section="settings"] .settings-nav a {
+  border-color: transparent;
+  background: var(--surface);
+  color: var(--accent);
+}
+.orbit-capture-heading {
+  border-radius: 22px;
+  padding: 17px 15px;
+  margin-bottom: 13px;
+  background: var(--orbit-panel);
+}
+.orbit-capture-heading .subtitle {
+  color: var(--text-secondary);
+  margin: 3px 0 0;
+}
+.quick-shell .quick-form {
+  background: var(--surface);
+}
+.orbit-mobile-capture {
+  display: inline-grid;
+  min-height: 42px;
+  min-width: 42px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--orbit-panel);
+}
+
+@media (max-width: 640px) {
+  .main-shell:has(main[data-fin-section]) .topbar {
+    display: none;
+  }
+  main[data-fin-section] {
+    padding-top: 9px;
+  }
+  main[data-fin-section] .page-heading {
+    padding-top: 5px;
+    margin-bottom: 9px;
+  }
+  .mobile-bar .brand {
+    gap: 7px;
+    font-size: 21px;
+  }
+  .mobile-bar-actions [data-slot="button"] {
+    border-radius: 50%;
+  }
+  .orbit-drawer-theme {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 7px;
+    margin: 0 8px 4px;
+    padding: 4px 8px;
+    border-radius: 13px;
+    background: var(--orbit-panel);
+    color: var(--text-secondary);
+    font-size: 12px;
+  }
+  .mobile-tabs a,
+  .mobile-tabs button {
+    min-height: 48px;
+  }
+  .orbit-figure-main > strong {
+    font-size: clamp(25px, 7vw, 34px);
+  }
+  .orbit-segments {
+    width: 100%;
+  }
+  .orbit-segments > a {
+    flex: 1;
+    justify-content: center;
+  }
+  .orbit-pockets-section > .lab-help {
+    font-size: 12px;
+  }
+  .orbit-history .transactions-table .ledger-item {
+    border-radius: 15px;
+  }
+  .orbit-entry .entry-card-content {
+    align-items: stretch;
+  }
+}
+@media print {
+  .orbit-segments {
+    display: none;
+  }
+  .orbit-figure {
+    background: white !important;
+    color: black !important;
+    border: 1px solid #aaa;
+  }
+  .orbit-figure-main > small {
+    color: #222;
+  }
+}
+
+[data-transaction-swipe] .orbit-ledger-summary {
+  touch-action: pan-y pinch-zoom;
+}
+#new-transfer,
+#csv-upload,
+#transaction-form {
+  scroll-margin-top: 80px;
+}
+main[data-fin-section="decision-lab"] .lab-intro,
+main[data-fin-section="decision-lab"] .lab-outcome {
+  border-color: var(--orbit-topline);
+  border-radius: 20px;
+  background: var(--orbit-panel);
+}

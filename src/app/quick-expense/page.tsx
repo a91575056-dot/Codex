@@ -44,8 +44,10 @@ export default async function QuickExpensePage() {
           <ArrowLeft size={16} /> Tranzacții
         </Link>
       </header>
-      <h1>Cheltuială rapidă</h1>
-      <p className="subtitle">O sumă, o metodă de plată, o categorie.</p>
+      <div className="orbit-capture-heading">
+        <h1>Cheltuială rapidă</h1>
+        <p className="subtitle">O sumă, o metodă de plată, o categorie.</p>
+      </div>
       {demo && (
         <p className="demo-banner">
           DEMO · Publică și configurează Supabase pentru a salva. Formularul

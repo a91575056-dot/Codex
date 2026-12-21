@@ -1,3 +1,4 @@
+import { JumpLink, SectionFigure } from "@/components/orbit-ui";
 import Link from "next/link";
 import {
   canReconcileMdl,
@@ -114,7 +115,7 @@ export default async function BudgetsPage({
         title="Bugete"
         description="Împarte veniturile automat și urmărește banii disponibili în fiecare buget."
       />
-      <section id="automatic-budgets" className="mb-8">
+      <section id="automatic-budgets" className="mb-8 orbit-pockets-section">
         <h2 className="overview-heading">Bugete automate din venituri</h2>
         <p className="lab-help mb-4">
           Salariul, bonusurile și celelalte venituri noi se împart automat după
@@ -128,27 +129,21 @@ export default async function BudgetsPage({
             className="mb-8"
             aria-label={`Bugete automate ${plan.currency}`}
           >
-            <div className="fin-budget-plan">
-              <div>
-                <h3>
-                  {plan.currency} · {plan.enabled ? "Activ" : "În pauză"}
-                </h3>
-                <p>Alocări din {plan.start_on}</p>
-              </div>
-              <div className="fin-budget-plan-total">
-                <span>Total disponibil:</span>
-                <strong>
-                  {money(
-                    safeTotal(
-                      balances
-                        .filter((balance) => balance.plan_id === plan.id)
-                        .map((balance) => balance.available),
-                    ) / 100,
-                    plan.currency,
-                  )}
-                </strong>
-              </div>
-            </div>
+            <SectionFigure
+              kind="wallet"
+              label={`Total disponibil · ${plan.currency}`}
+              value={money(
+                safeTotal(
+                  balances
+                    .filter((b) => b.plan_id === plan.id)
+                    .map((b) => b.available),
+                ) / 100,
+                plan.currency,
+              )}
+              note={`${plan.enabled ? "Plan activ" : "În pauză"} · din ${plan.start_on}`}
+            >
+              <JumpLink href="/settings#budget-percentages">Procente</JumpLink>
+            </SectionFigure>
             <EnvelopeCards
               balances={balances.filter((b) => b.plan_id === plan.id)}
               accounts={ledger.accounts}

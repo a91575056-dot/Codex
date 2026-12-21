@@ -153,6 +153,8 @@ export function Shell({
   }, [open]);
   const home = prefix || "/";
   const transactions = `${prefix}/transactions`;
+  const activeSection =
+    path.replace(/^\/demo(?=\/|$)/, "").split("/")[1] || "home";
   return (
     <>
       <PullToRefresh disabled={open} />
@@ -164,7 +166,15 @@ export function Shell({
           <FinTrackMark /> FinTrack
         </Link>
         <div className="mobile-bar-actions">
-          <ThemeControl />
+          <Link
+            className="orbit-mobile-capture"
+            href={demo ? transactions : "/quick-expense"}
+            aria-label={
+              demo ? "Vezi tranzacțiile demonstrative" : "Cheltuială rapidă"
+            }
+          >
+            <PlusCircle size={22} />
+          </Link>
           <Button
             ref={menuButton}
             variant="outline"
@@ -205,6 +215,10 @@ export function Shell({
           FinTrack
         </Link>
         <p className="gesture-hint">Glisează spre stânga pentru a închide</p>
+        <div className="orbit-drawer-theme">
+          <span>Aspect</span>
+          <ThemeControl />
+        </div>
         <nav aria-label="Navigare principală">
           {links.map(([href, label, Icon, group], index) => (
             <Fragment key={href}>
@@ -356,7 +370,7 @@ export function Shell({
             )}
           </div>
         </header>
-        <main id="main" tabIndex={-1}>
+        <main id="main" data-fin-section={activeSection} tabIndex={-1}>
           {children}
         </main>
         <footer>
@@ -409,12 +423,11 @@ export function Shell({
           <span>Bugete</span>
         </Link>
         <Link
-          href="/quick-expense"
-          className="capture-tab"
-          aria-current={path === "/quick-expense" ? "page" : undefined}
+          href={prefix + "/goals"}
+          aria-current={path === prefix + "/goals" ? "page" : undefined}
         >
-          <PlusCircle size={23} />
-          <span>Cheltuială</span>
+          <Target size={21} />
+          <span>Economii</span>
         </Link>
         <button
           onClick={() => setOpen(true)}

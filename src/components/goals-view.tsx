@@ -33,7 +33,10 @@ export function GoalsView({
         description="Urmărește economiile dedicate și compară planurile cu progresul real."
       />
       {demo && <DemoNotice />}
-      <section className="ft-savings-tiles" aria-label="Economii pe monede">
+      <section
+        className="ft-savings-tiles orbit-savings-deck"
+        aria-label="Economii pe monede"
+      >
         {(["MDL", "EUR"] as const).map((currency) => {
           const total = goals
             .filter((g) => g.currency === currency)
@@ -86,7 +89,7 @@ export function GoalsView({
           const entries = contributions.filter((c) => c.goal_id === goal.id);
           const plans = scenarios.filter((s) => s.goal_id === goal.id);
           return (
-            <Card key={goal.id} className="ft-goal-card">
+            <Card key={goal.id} className="ft-goal-card orbit-goal-pocket">
               <CardHeader className="section-heading">
                 <CardTitle>{goal.name}</CardTitle>
                 <span className="category">

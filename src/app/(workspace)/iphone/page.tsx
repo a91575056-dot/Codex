@@ -1,3 +1,4 @@
+import { SectionFigure } from "@/components/orbit-ui";
 import { WidgetSettings } from "@/components/widget-settings";
 import type { WidgetView } from "@/lib/widget";
 import Link from "next/link";
@@ -71,6 +72,12 @@ export default async function IphonePage() {
       <Heading
         title="iPhone și scurtături"
         description="Alege Venit sau Cheltuială, categoria, suma și Cash/Card în aceeași scurtătură FinTrack."
+      />
+      <SectionFigure
+        kind="settings"
+        label="Integrarea cu iPhone"
+        value="Scurtături și widgeturi"
+        note="Alegi ce conectezi și poți revoca accesul."
       />
       <p className="mb-6">
         <Link className="text-link" href="/install">

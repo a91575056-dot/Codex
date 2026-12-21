@@ -1,3 +1,4 @@
+import { InsightsTabs, SectionFigure } from "@/components/orbit-ui";
 import { SectionLinks } from "@/components/section-links";
 import { ExpenseChart, SavingsChart } from "@/components/deferred-charts";
 import { ChartCard } from "@/components/financial-ui";
@@ -29,6 +30,17 @@ export default async function AnalyticsPage() {
         description="Indicatori în MDL, calculați până astăzi. Conturile EUR sunt separate; raportul în EUR este disponibil în Rapoarte."
       />
 
+      <InsightsTabs active="analytics" />
+      <SectionFigure
+        kind="analytics"
+        label="Flux net al lunii"
+        value={money(report.net / 100)}
+        note={
+          report.rate === null
+            ? "Venituri minus cheltuieli"
+            : `Surplus: ${report.rate}% din veniturile lunii`
+        }
+      />
       <div className="dashboard-charts">
         <Charts data={data} only="cash" demo={false} />
         <ChartCard
@@ -65,21 +77,6 @@ export default async function AnalyticsPage() {
         ]}
       />
       <div className="bottom-grid mt-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Flux net al lunii</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <strong className="stat-value">{money(report.net / 100)}</strong>
-            <p className="lab-help">
-              Venituri minus cheltuieli.{" "}
-              {report.rate === null
-                ? "Nu se calculează o rată fără venituri pozitive."
-                : `Rată a surplusului: ${report.rate}% din veniturile lunii.`}{" "}
-              Indicatorul nu dovedește că surplusul a fost deja economisit.
-            </p>
-          </CardContent>
-        </Card>
         <Card>
           <CardHeader>
             <CardTitle>Unde se duc cheltuielile?</CardTitle>

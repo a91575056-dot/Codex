@@ -1,3 +1,4 @@
+import { SectionFigure } from "@/components/orbit-ui";
 import type { Loan } from "@/lib/loans";
 import type { AccountRow } from "@/lib/supabase/database.types";
 import { LoanSection } from "@/components/loan-section";
@@ -72,7 +73,13 @@ export default async function DebtsPage({
         title="Datorii și împrumuturi"
         description="Împrumuturi date și primite, rambursări și datorii notate separat. MDL și EUR rămân separate."
       />
-      <nav className="lab-actions mb-6" aria-label="Lista datoriilor">
+      <SectionFigure
+        kind="wallet"
+        label="Registrul împrumuturilor"
+        value={`${[...rows, ...loans].filter((r) => !r.settled_on).length} active`}
+        note="Datoriile și rambursările rămân separate de cheltuieli."
+      />
+      <nav className="orbit-segments" aria-label="Lista datoriilor">
         <Link href="/debts" aria-current={!history ? "page" : undefined}>
           Datorii active (
           {[...rows, ...loans].filter((r) => !r.settled_on).length})

@@ -1,3 +1,5 @@
+import { TransactionSwipe } from "@/components/transaction-swipe";
+import { ListFilter, ArrowUpRight, ArrowDownLeft } from "lucide-react";
 import { SectionLinks } from "@/components/section-links";
 import { Modal } from "@/components/ui/modal";
 import { FinancialAmount, EmptyState } from "@/components/financial-ui";
@@ -102,7 +104,10 @@ export default async function TransactionPage({
         title="Tranzacții"
         description="Adaugă și gestionează veniturile și cheltuielile tale."
       />
-      <Card id="transaction-form" className="mb-6 transaction-entry">
+      <Card
+        id="transaction-form"
+        className="mb-4 transaction-entry orbit-entry"
+      >
         <CardHeader>
           <CardTitle>Adaugă o tranzacție</CardTitle>
         </CardHeader>
@@ -141,95 +146,86 @@ export default async function TransactionPage({
           )}
         </CardContent>
       </Card>
-      <SectionLinks
-        label="Instrumente pentru tranzacții"
-        links={[
-          {
-            href: "/import",
-            title: "Importă din CSV",
-            caption: "Adaugă un extras",
-            icon: "upload",
-          },
-          {
-            href: "/transfers",
-            title: "Transfer între conturile mele",
-            caption: "Mută bani între conturi",
-            icon: "transfer",
-          },
-          {
-            href: "/recurring",
-            title: "Venituri și plăți recurente",
-            caption: "Salarii, facturi și abonamente",
-            icon: "recurring",
-          },
-          {
-            href: "/debts",
-            title: "Deschide registrul împrumuturilor",
-            caption:
-              "Împrumuturile afectează soldul, nu veniturile și consumul",
-            icon: "debt",
-          },
-        ]}
-      />
-      <Card>
+      <Card className="orbit-history">
         <CardHeader>
           <CardTitle>Tranzacțiile tale</CardTitle>
         </CardHeader>
         <CardContent>
-          <form className="filter-form ft-filter" method="get">
-            <label>
-              Caută descriere
-              <input name="q" maxLength={160} defaultValue={filters?.q} />
-            </label>
-            <label>
-              Tip
-              <select name="kind" defaultValue={filters?.kind}>
-                <option value="">Toate</option>
-                <option value="income">Venit</option>
-                <option value="expense">Cheltuială</option>
-              </select>
-            </label>
-            <label>
-              Categorie
-              <select name="category" defaultValue={filters?.category}>
-                <option value="">Toate</option>
-                {ledger.categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} · {c.kind === "income" ? "Venit" : "Cheltuială"}
+          <details
+            id="transaction-filters"
+            className="orbit-filter-disclosure"
+            open={
+              !!(
+                params.q ||
+                params.kind ||
+                params.category ||
+                params.from ||
+                params.to ||
+                params.currency ||
+                params.sort
+              )
+            }
+          >
+            <summary>
+              <ListFilter size={17} aria-hidden="true" /> Caută și filtrează
+            </summary>
+            <form className="filter-form ft-filter" method="get">
+              <label>
+                Caută descriere
+                <input name="q" maxLength={160} defaultValue={filters?.q} />
+              </label>
+              <label>
+                Tip
+                <select name="kind" defaultValue={filters?.kind}>
+                  <option value="">Toate</option>
+                  <option value="income">Venit</option>
+                  <option value="expense">Cheltuială</option>
+                </select>
+              </label>
+              <label>
+                Categorie
+                <select name="category" defaultValue={filters?.category}>
+                  <option value="">Toate</option>
+                  {ledger.categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} · {c.kind === "income" ? "Venit" : "Cheltuială"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                De la
+                <input name="from" type="date" defaultValue={filters?.from} />
+              </label>
+              <label>
+                Până la
+                <input name="to" type="date" defaultValue={filters?.to} />
+              </label>
+              <label>
+                Monedă
+                <select name="currency" defaultValue={currency}>
+                  <option value="">MDL și EUR</option>
+                  <option value="MDL">MDL</option>
+                  <option value="EUR">EUR</option>
+                </select>
+              </label>
+              <label>
+                Ordonare
+                <select name="sort" defaultValue={sort}>
+                  <option value="date_desc">Cele mai recente</option>
+                  <option value="date_asc">Cele mai vechi</option>
+                  <option value="description">Descriere A–Z</option>
+                  <option value="amount_desc">
+                    Sumă nominală descrescător
                   </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              De la
-              <input name="from" type="date" defaultValue={filters?.from} />
-            </label>
-            <label>
-              Până la
-              <input name="to" type="date" defaultValue={filters?.to} />
-            </label>
-            <label>
-              Monedă
-              <select name="currency" defaultValue={currency}>
-                <option value="">MDL și EUR</option>
-                <option value="MDL">MDL</option>
-                <option value="EUR">EUR</option>
-              </select>
-            </label>
-            <label>
-              Ordonare
-              <select name="sort" defaultValue={sort}>
-                <option value="date_desc">Cele mai recente</option>
-                <option value="date_asc">Cele mai vechi</option>
-                <option value="description">Descriere A–Z</option>
-                <option value="amount_desc">Sumă nominală descrescător</option>
-              </select>
-            </label>
-            <Button>Aplică filtrele</Button>
-            <Link className="text-link" href="/transactions">
-              Resetează
-            </Link>
-          </form>
+                </select>
+              </label>
+              <Button>Aplică filtrele</Button>
+              <Link className="text-link" href="/transactions">
+                Resetează
+              </Link>
+            </form>
+          </details>
           {!parsed.success && (
             <p role="alert" className="form-error">
               Filtre invalide. Verifică intervalul de date și selecțiile.
@@ -258,9 +254,23 @@ export default async function TransactionPage({
                 </thead>
                 <tbody>
                   {rows.map((t) => (
-                    <tr key={t.id} className="ledger-item">
+                    <tr
+                      key={t.id}
+                      className="ledger-item"
+                      data-transaction-swipe
+                    >
                       <td>
-                        <div className="ledger-summary">
+                        <div className="ledger-summary orbit-ledger-summary">
+                          <span
+                            className={`orbit-ledger-icon ${t.kind}`}
+                            aria-hidden="true"
+                          >
+                            {t.kind === "income" ? (
+                              <ArrowDownLeft size={17} />
+                            ) : (
+                              <ArrowUpRight size={17} />
+                            )}
+                          </span>
                           <div>
                             <h2>{t.description}</h2>
                             <p>
@@ -295,7 +305,7 @@ export default async function TransactionPage({
                         />
                       </td>
                       <td>
-                        <div className="row-actions">
+                        <TransactionSwipe>
                           <Modal
                             trigger="Editează tranzacția"
                             title="Editează tranzacția"
@@ -314,7 +324,7 @@ export default async function TransactionPage({
                             />
                           </Modal>
                           <DeleteTransaction id={t.id} />
-                        </div>
+                        </TransactionSwipe>
                       </td>
                     </tr>
                   ))}
@@ -349,6 +359,39 @@ export default async function TransactionPage({
           </div>
         </CardContent>
       </Card>
+      <details className="orbit-tool-disclosure">
+        <summary>Instrumente pentru tranzacții</summary>
+        <SectionLinks
+          label="Instrumente pentru tranzacții"
+          links={[
+            {
+              href: "/import",
+              title: "Importă din CSV",
+              caption: "Adaugă un extras",
+              icon: "upload",
+            },
+            {
+              href: "/transfers",
+              title: "Transfer între conturile mele",
+              caption: "Mută bani între conturi",
+              icon: "transfer",
+            },
+            {
+              href: "/recurring",
+              title: "Venituri și plăți recurente",
+              caption: "Salarii, facturi și abonamente",
+              icon: "recurring",
+            },
+            {
+              href: "/debts",
+              title: "Deschide registrul împrumuturilor",
+              caption:
+                "Împrumuturile afectează soldul, nu veniturile și consumul",
+              icon: "debt",
+            },
+          ]}
+        />
+      </details>
     </>
   );
 }

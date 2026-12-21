@@ -1,3 +1,4 @@
+import { JumpLink, SectionFigure } from "@/components/orbit-ui";
 import Link from "next/link";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { getLedger } from "@/lib/supabase/repository";
@@ -24,12 +25,20 @@ export default async function ImportPage() {
         title="Importă tranzacții CSV"
         description="Adaugă istoricul dintr-un fișier local, cu previzualizare și protecție împotriva importului repetat."
       />
+      <SectionFigure
+        kind="history"
+        label="Import de extras"
+        value="Fișier CSV"
+        note="Întâi verifici rândurile, apoi confirmi importul."
+      >
+        <JumpLink href="#csv-upload">Alege fișierul</JumpLink>
+      </SectionFigure>
       <p className="mb-6">
         <Link className="text-link" href="/transactions">
           Înapoi la tranzacții
         </Link>
       </p>
-      <Card>
+      <Card id="csv-upload">
         <CardHeader>
           <CardTitle>Import verificat în MDL</CardTitle>
         </CardHeader>

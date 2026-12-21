@@ -1,3 +1,4 @@
+import { SectionFigure } from "@/components/orbit-ui";
 import { SectionLinks } from "@/components/section-links";
 import { ThemeControl, CurrencyPreference } from "@/components/theme-control";
 import { getEnvelopes } from "@/lib/supabase/envelope-repository";
@@ -23,6 +24,12 @@ export default async function SettingsPage() {
       <Heading
         title="Setări"
         description="Conturi în MDL și EUR, cu solduri separate. Categorii distincte pentru venituri și cheltuieli."
+      />
+      <SectionFigure
+        kind="settings"
+        label="Cont personal"
+        value={profileName(ledger.user)}
+        note={ledger.user.email}
       />
       <nav className="settings-nav" aria-label="Secțiunile setărilor">
         <a href="#profile-settings">Profil</a>

@@ -1,3 +1,4 @@
+import { SectionFigure } from "@/components/orbit-ui";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { getPlanning } from "@/lib/supabase/planning-repository";
 import { assetClasses, portfolioSummary } from "@/lib/planning";
@@ -26,6 +27,17 @@ export default async function InvestmentsPage() {
         title="Investiții"
         description="Poziții, alocare și performanță nerealizată. Valori în MDL, actualizate manual."
       />
+      <SectionFigure
+        kind="holdings"
+        label="Valoare portofoliu"
+        value={money(summary.value / 100)}
+        note="Evaluări introduse manual · MDL"
+      >
+        <PerformanceBadge
+          value={summary.profit / 100}
+          percent={summary.percent}
+        />
+      </SectionFigure>
       <div className="demo-banner">
         <span className="status-badge">Evaluare manuală</span>
         <p>
@@ -34,13 +46,6 @@ export default async function InvestmentsPage() {
         </p>
       </div>
       <div className="stats-grid ft-portfolio-metrics">
-        <Card className="stat-card featured">
-          <span className="stat-top">Valoare portofoliu</span>
-          <strong className="stat-value">{money(summary.value / 100)}</strong>
-          <small className="text-muted-foreground">
-            Valoarea pozițiilor curente
-          </small>
-        </Card>
         <Card className="stat-card">
           <span className="stat-top">Capital în poziții</span>
           <strong className="stat-value">{money(summary.cost / 100)}</strong>

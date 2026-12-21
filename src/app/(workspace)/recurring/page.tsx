@@ -1,3 +1,4 @@
+import { SectionFigure } from "@/components/orbit-ui";
 import { randomUUID } from "node:crypto";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { getLedger } from "@/lib/supabase/repository";
@@ -44,6 +45,12 @@ export default async function RecurringPage() {
       <Heading
         title="Venituri și plăți recurente"
         description="Planifică scadențele și confirmă încasarea/plata. Confirmarea adaugă o tranzacție; regula singură nu modifică soldul."
+      />
+      <SectionFigure
+        kind="history"
+        label="Planificare"
+        value={`${rules.filter((r) => r.active).length} reguli active`}
+        note="Plățile se înregistrează doar după confirmare."
       />
       <Card className="mb-6">
         <CardHeader>
