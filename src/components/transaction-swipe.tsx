@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
-import { PencilLine, RotateCcw } from "lucide-react";
+import { PencilLine } from "lucide-react";
 import {
   beginContentSwipe,
   dragAxis,
@@ -14,28 +13,40 @@ import {
 export function TransactionSwipe({
   face,
   children,
-  repeatHref,
+  deleteAction,
 }: {
   face: React.ReactNode;
   children: React.ReactNode;
-  repeatHref: string;
+  deleteAction: React.ReactNode;
 }) {
   const [revealed, setRevealed] = useState(false);
   const row = useRef<HTMLLIElement>(null);
   const actions = useRef<HTMLDivElement>(null);
-  const editControls = useRef<HTMLDivElement>(null);
   const gesture = useRef<DragTrack | null>(null);
+  const press = useRef<number | null>(null);
   const ignoreTapUntil = useRef(0);
+  function stopPress() {
+    if (press.current !== null) window.clearTimeout(press.current);
+    press.current = null;
+  }
   function settle() {
+    stopPress();
     gesture.current = null;
     row.current?.removeAttribute("data-swiping");
     row.current?.style.removeProperty("--ft-row-progress");
     row.current?.style.removeProperty("--ft-row-translate");
   }
+  function reveal() {
+    if (document.querySelector("dialog[open]")) return;
+    window.dispatchEvent(
+      new CustomEvent("fintrack-row-reveal", { detail: row.current }),
+    );
+    setRevealed(true);
+  }
   function edit() {
     setRevealed(false);
-    editControls.current
-      ?.querySelector<HTMLButtonElement>("button[aria-haspopup='dialog']")
+    row.current
+      ?.querySelector<HTMLButtonElement>("[data-row-trigger]")
       ?.click();
   }
   function start(e: TouchEvent<HTMLLIElement>) {
@@ -44,18 +55,28 @@ export function TransactionSwipe({
     if (
       e.touches.length !== 1 ||
       document.querySelector("dialog[open]") ||
-      (e.target instanceof Element && !e.target.closest(".ft-row-face"))
+      !(e.target instanceof Element) ||
+      !e.target.closest(".ft-row-face")
     )
       return;
     const touch = e.touches[0];
+    const target = e.target.closest("[data-row-trigger]") ? null : e.target;
     const initial = beginContentSwipe(
       touch,
       Date.now(),
       window.innerWidth,
-      e.target,
+      target,
     );
-    if (initial)
-      gesture.current = { ...initial, finger: touch.identifier, axis: null };
+    if (!initial) return;
+    gesture.current = { ...initial, finger: touch.identifier, axis: null };
+    if (!revealed) {
+      press.current = window.setTimeout(() => {
+        if (!gesture.current || gesture.current.axis) return;
+        settle();
+        ignoreTapUntil.current = Date.now() + 650;
+        reveal();
+      }, 480);
+    }
   }
   function move(e: TouchEvent<HTMLLIElement>) {
     const g = gesture.current,
@@ -65,8 +86,10 @@ export function TransactionSwipe({
       settle();
       return;
     }
-    const point = e.touches[0];
-    const was = g.axis;
+    const point = e.touches[0],
+      was = g.axis;
+    if (Math.hypot(point.clientX - g.clientX, point.clientY - g.clientY) >= 8)
+      stopPress();
     g.axis = dragAxis(g, point, g.axis);
     if (g.axis === "y") {
       settle();
@@ -77,19 +100,17 @@ export function TransactionSwipe({
       window.dispatchEvent(
         new CustomEvent("fintrack-row-reveal", { detail: el }),
       );
-    const width = actions.current?.offsetWidth || 142;
+    const width = actions.current?.offsetWidth || 124;
     const amount = dragWithResistance(
       (revealed ? -width : 0) + point.clientX - g.clientX,
       -width,
       0,
     );
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      el.style.setProperty(
-        "--ft-row-progress",
-        String(Math.min(1, Math.max(0, -amount / width))),
-      );
-      return;
-    }
+    el.style.setProperty(
+      "--ft-row-progress",
+      String(Math.min(1, Math.max(0, -amount / width))),
+    );
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     el.dataset.swiping = "";
     el.style.setProperty("--ft-row-translate", amount + "px");
   }
@@ -103,34 +124,40 @@ export function TransactionSwipe({
     if (g?.axis === "x" || direction) ignoreTapUntil.current = Date.now() + 380;
     settle();
     if (!direction || document.querySelector("dialog[open]")) return;
-    if (direction === "left")
-      window.dispatchEvent(
-        new CustomEvent("fintrack-row-reveal", { detail: row.current }),
-      );
-    setRevealed(direction === "left");
+    if (direction === "left") reveal();
+    else setRevealed(false);
   }
   useEffect(() => {
     const closeOthers = (raw: Event) => {
-      if ((raw as CustomEvent<Element>).detail !== row.current)
+      if (
+        (raw as CustomEvent<Element>).detail !== row.current &&
+        !document.querySelector("dialog[open]")
+      )
         setRevealed(false);
     };
     window.addEventListener("fintrack-row-reveal", closeOthers);
-    return () => window.removeEventListener("fintrack-row-reveal", closeOthers);
+    return () => {
+      window.removeEventListener("fintrack-row-reveal", closeOthers);
+      if (press.current !== null) window.clearTimeout(press.current);
+    };
   }, []);
   useEffect(() => {
     if (!revealed) return;
     const close = (e: PointerEvent) => {
-      if (e.target instanceof Node && !row.current?.contains(e.target))
+      if (
+        !document.querySelector("dialog[open]") &&
+        e.target instanceof Node &&
+        !row.current?.contains(e.target)
+      )
         setRevealed(false);
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setRevealed(false);
-        if (actions.current?.contains(document.activeElement))
-          editControls.current
-            ?.querySelector<HTMLButtonElement>("button[aria-haspopup='dialog']")
-            ?.focus();
-      }
+      if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      setRevealed(false);
+      if (actions.current?.contains(document.activeElement))
+        row.current
+          ?.querySelector<HTMLButtonElement>("[data-row-trigger]")
+          ?.focus();
     };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", key);
@@ -149,18 +176,34 @@ export function TransactionSwipe({
       onTouchMove={move}
       onTouchEnd={end}
       onTouchCancel={settle}
+      onContextMenu={(e) => {
+        if (
+          !(e.target instanceof Element) ||
+          !e.target.closest("[data-row-trigger]")
+        )
+          return;
+        e.preventDefault();
+        settle();
+        reveal();
+      }}
       onClickCapture={(e) => {
         if (
-          e.detail > 0 &&
-          Date.now() < ignoreTapUntil.current &&
-          e.target instanceof Element &&
-          e.target.closest(".ft-row-face")
-        ) {
+          e.detail === 0 ||
+          !(e.target instanceof Element) ||
+          !e.target.closest("[data-row-trigger]")
+        )
+          return;
+        if (Date.now() < ignoreTapUntil.current || revealed) {
           e.preventDefault();
           e.stopPropagation();
+          if (Date.now() >= ignoreTapUntil.current) setRevealed(false);
         }
       }}
     >
+      <div className="ft-row-face ft-ledger-row">
+        {face}
+        <div className="ft-full-row-control">{children}</div>
+      </div>
       <div
         ref={actions}
         className="ft-row-action-tray"
@@ -169,35 +212,15 @@ export function TransactionSwipe({
         role="group"
         aria-label="Acțiuni pentru tranzacție"
       >
-        <button type="button" onClick={edit}>
-          <PencilLine size={17} aria-hidden="true" />
-          Editează
+        <button
+          type="button"
+          className="ft-round-action ft-round-edit"
+          aria-label="Editează"
+          onClick={edit}
+        >
+          <PencilLine size={20} aria-hidden="true" />
         </button>
-        <Link href={repeatHref} onClick={() => setRevealed(false)}>
-          <RotateCcw size={17} aria-hidden="true" />
-          Repetă
-        </Link>
-      </div>
-      <div
-        className="ft-row-face ft-ledger-row"
-        onClick={(e) => {
-          if (
-            !(e.target instanceof Element) ||
-            !e.target.closest(
-              ".ft-ledger-copy, .ft-ledger-amount, .orbit-ledger-icon",
-            ) ||
-            window.getSelection()?.toString() ||
-            document.querySelector("dialog[open]")
-          )
-            return;
-          if (revealed) setRevealed(false);
-          else edit();
-        }}
-      >
-        {face}
-        <div ref={editControls} className="row-actions">
-          {children}
-        </div>
+        {deleteAction}
       </div>
     </li>
   );

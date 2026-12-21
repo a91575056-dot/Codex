@@ -1815,6 +1815,26 @@ test("daily composer groups history, supports repeat without saving, and keeps m
   });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("45,25");
+  await expect(row.locator(".ft-ledger-open")).toHaveCount(0);
+  const rowTrigger = row.getByRole("button", {
+    name: "Editează tranzacția",
+    exact: true,
+  });
+  await expect(rowTrigger).toBeVisible();
+  expect(
+    await rowTrigger.evaluate((el) =>
+      Math.abs(
+        el.clientWidth -
+          (el.closest(".ft-row-face") as HTMLElement).clientWidth,
+      ),
+    ),
+  ).toBeLessThan(2);
+  await rowTrigger.click({ position: { x: 22, y: 24 } });
+  await expect(
+    page.getByRole("dialog", { name: "Editează tranzacția" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+
   await expect(page.locator(".ft-ledger-date time")).toHaveAttribute(
     "datetime",
     today(),
@@ -1876,8 +1896,41 @@ test("daily composer groups history, supports repeat without saving, and keeps m
   await expect(page.getByRole("dialog")).not.toBeVisible();
   await rowSwipe(100, 245);
   await expect(shortcuts).toHaveCount(0);
-  await rowSwipe(245, 110);
-  await shortcuts.getByRole("link", { name: "Repetă", exact: true }).click();
+  await rowTrigger.dispatchEvent("touchstart", {
+    touches: [{ identifier: 1, clientX: 170, clientY: 340 }],
+  });
+  await expect(shortcuts).toBeVisible();
+  await rowTrigger.dispatchEvent("touchend", {
+    changedTouches: [{ identifier: 1, clientX: 170, clientY: 340 }],
+  });
+  const remove = shortcuts.getByRole("button", { name: "Șterge tranzacția" });
+  const editAction = shortcuts.getByRole("button", {
+    name: "Editează",
+    exact: true,
+  });
+  for (const action of [editAction, remove]) {
+    await expect(action).toHaveCSS("border-radius", "50%");
+    expect(
+      await action.evaluate(
+        (el) => el.clientWidth === el.clientHeight && el.clientWidth >= 44,
+      ),
+    ).toBe(true);
+  }
+  await remove.click();
+  const confirm = page.getByRole("dialog", { name: "Șterge tranzacția?" });
+  await expect(confirm).toBeVisible();
+  await expect(
+    confirm.getByRole("checkbox", { name: "Confirm ștergerea" }),
+  ).not.toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(confirm).not.toBeVisible();
+  await expect(row).toHaveCount(1);
+  await expect(shortcuts).toBeVisible();
+  await editAction.click();
+  await page
+    .getByRole("dialog", { name: "Editează tranzacția" })
+    .getByRole("link", { name: "Repetă tranzacția" })
+    .click();
   await expect(
     form.getByLabel("Sumă (MDL)").filter({ visible: true }),
   ).toHaveValue("45.25");

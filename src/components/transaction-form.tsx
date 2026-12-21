@@ -1,4 +1,5 @@
 "use client";
+import { Trash2 } from "lucide-react";
 import { matchesPaymentMethod } from "@/lib/wallets";
 import Link from "next/link";
 import { Modal } from "./ui/modal";
@@ -413,7 +414,13 @@ export function TransactionForm({
     </form>
   );
 }
-export function DeleteTransaction({ id }: { id: string }) {
+export function DeleteTransaction({
+  id,
+  round = false,
+}: {
+  id: string;
+  round?: boolean;
+}) {
   const [state, action, pending] = useActionState(deleteTransaction, {});
   return (
     <Modal
@@ -421,6 +428,10 @@ export function DeleteTransaction({ id }: { id: string }) {
       title="Șterge tranzacția?"
       description="Înregistrarea va fi eliminată definitiv din cont și din calculele asociate."
       danger
+      triggerClassName={round ? "ft-round-action ft-round-delete" : undefined}
+      triggerContent={
+        round ? <Trash2 size={21} aria-hidden="true" /> : undefined
+      }
     >
       <form action={action} className="form-grid">
         <input type="hidden" name="id" value={id} />

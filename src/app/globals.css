@@ -843,13 +843,7 @@
 .ft-ledger-row .row-actions {
   display: block;
 }
-.ft-ledger-row .ft-ledger-open {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  font-size: 1.3rem;
-  border-radius: 0.8rem;
-}
+
 .ft-ledger-secondary {
   border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
   margin-top: 1rem;
@@ -1018,23 +1012,32 @@ dialog.ft-sheet .dialog-body {
 }
 
 /* Swipe rows keep their height while an action tray is revealed behind them. */
+/* A transaction is one full-width tap target; actions sit under the row. */
 .ft-touch-row {
-  --ft-tray-width: 144px;
+  --ft-tray-width: 120px;
   position: relative;
   overflow: clip;
   touch-action: pan-y pinch-zoom;
   isolation: isolate;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
 }
-.ft-touch-row:last-child {
-  border-bottom: 0;
+.ft-touch-row:not(:last-child):not([data-revealed]):not([data-swiping])::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 42px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 13%, transparent);
+  pointer-events: none;
+  z-index: 2;
 }
 .ft-touch-row[data-revealed] {
   --ft-row-rest: calc(-1 * var(--ft-tray-width));
+  --ft-row-progress: 1;
 }
 .ft-touch-row .ft-row-face {
   position: relative;
   z-index: 1;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-height: 64px;
+  padding-inline-end: 6px;
   background: var(--surface);
   border-bottom: 0;
   transform: translate3d(
@@ -1043,43 +1046,77 @@ dialog.ft-sheet .dialog-body {
     0
   );
 }
-.ft-touch-row :is(.ft-ledger-copy, .ft-ledger-amount, .orbit-ledger-icon) {
-  cursor: pointer;
+.ft-touch-row:is([data-swiping], [data-revealed]) .ft-row-face {
+  border-radius: 0 19px 19px 0;
+  background: var(--surface-hover);
+}
+.ft-full-row-control {
+  display: contents;
+}
+.ft-touch-row .ft-row-face .ft-row-trigger {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  box-shadow: none;
+  background: transparent;
+  -webkit-touch-callout: none;
+}
+.ft-touch-row .ft-row-face .ft-row-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+.ft-touch-row:not([data-revealed]):not([data-swiping])
+  .ft-row-face:has(.ft-row-trigger:active) {
+  background: var(--surface-hover);
 }
 .ft-row-action-tray {
   position: absolute;
   inset: 0 0 0 auto;
   width: var(--ft-tray-width);
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-.ft-row-action-tray :is(button, a) {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  min-width: 0;
-  gap: 0.3rem;
-  padding-inline: 0.2rem;
-  font-size: 0.74rem;
-  font-weight: 670;
-  background: var(--accent);
-  color: var(--on-accent);
+  justify-content: space-evenly;
+  overflow: visible;
 }
-.ft-row-action-tray a {
-  background: var(--accent-soft);
-  color: var(--accent);
+.ft-row-action-tray .ft-round-action {
+  display: grid;
+  place-items: center;
+  float: none;
+  width: 49px;
+  height: 49px;
+  min-width: 49px;
+  min-height: 49px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: white;
+  cursor: pointer;
+  transform: scale(calc(0.8 + 0.2 * var(--ft-row-progress, 0)));
 }
-.ft-row-action-tray :is(button, a):focus-visible {
+.ft-row-action-tray .ft-round-edit {
+  background: #5354c9;
+}
+.ft-row-action-tray .ft-round-delete {
+  background: #d52943;
+}
+.ft-row-action-tray .ft-round-action:focus-visible {
   outline-offset: -4px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ft-touch-row:not([data-swiping]) .ft-row-face {
+  .ft-touch-row:not([data-swiping]) .ft-row-face,
+  .ft-touch-row:not([data-swiping]) .ft-round-action {
     transition: transform 245ms cubic-bezier(0.22, 0.86, 0.25, 1);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ft-touch-row .ft-row-face {
+  .ft-touch-row .ft-row-face,
+  .ft-row-action-tray .ft-round-action {
     transform: none;
   }
   .ft-touch-row[data-revealed] .ft-row-face {
@@ -1088,7 +1125,10 @@ dialog.ft-sheet .dialog-body {
   .ft-touch-row[data-revealed] .ft-row-action-tray {
     position: relative;
     width: 100%;
-    min-height: 44px;
+    min-height: 58px;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-inline-end: 8px;
   }
   .ft-touch-row:not([data-revealed]) .ft-row-face {
     box-shadow: inset calc(-5px * var(--ft-row-progress, 0)) 0 var(--accent);

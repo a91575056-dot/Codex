@@ -11,7 +11,9 @@ export function Modal({
   danger = false,
   initialOpen = false,
   sheet = false,
-  iconTrigger = false,
+  triggerClassName,
+  triggerContent,
+  rowTrigger = false,
 }: {
   trigger: string;
   title: string;
@@ -20,7 +22,9 @@ export function Modal({
   danger?: boolean;
   initialOpen?: boolean;
   sheet?: boolean;
-  iconTrigger?: boolean;
+  triggerClassName?: string;
+  triggerContent?: React.ReactNode;
+  rowTrigger?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -34,12 +38,13 @@ export function Modal({
         ref={triggerRef}
         type="button"
         variant="outline"
-        className={iconTrigger ? "ft-ledger-open" : danger ? "negative" : ""}
+        className={triggerClassName ?? (danger ? "negative" : "")}
         aria-haspopup="dialog"
         aria-label={trigger}
+        data-row-trigger={rowTrigger ? "" : undefined}
         onClick={() => dialog.current?.showModal()}
       >
-        {iconTrigger ? <span aria-hidden="true">›</span> : trigger}
+        {triggerContent ?? (rowTrigger ? null : trigger)}
       </Button>
       <dialog
         ref={dialog}

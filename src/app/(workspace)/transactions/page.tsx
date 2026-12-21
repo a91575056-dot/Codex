@@ -268,7 +268,7 @@ export default async function TransactionPage({
                     {entries.map((t) => (
                       <TransactionSwipe
                         key={t.id}
-                        repeatHref={`/transactions?repeat=${t.id}#transaction-form`}
+                        deleteAction={<DeleteTransaction id={t.id} round />}
                         face={
                           <>
                             <span
@@ -316,7 +316,8 @@ export default async function TransactionPage({
                           title="Editează tranzacția"
                           description={t.description}
                           sheet
-                          iconTrigger
+                          rowTrigger
+                          triggerClassName="ft-row-trigger"
                         >
                           <p className="ft-ledger-detail">
                             {ledgerDate(t.occurred_on)} ·{" "}
