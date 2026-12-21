@@ -414,26 +414,3 @@
     font-size: 12px;
   }
 }
-@media (max-width: 640px) {
-  .fin-envelope-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: 0 10px;
-  }
-  .fin-envelope-actions > details {
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  .fin-envelope-actions > details[open],
-  .fin-envelope-actions > details:last-child:nth-child(odd),
-  .fin-envelope-actions > p {
-    grid-column: 1 / -1;
-  }
-  .fin-envelope-actions > details > summary {
-    min-height: 44px;
-    padding-block: 10px;
-    font-size: 12px;
-  }
-}
