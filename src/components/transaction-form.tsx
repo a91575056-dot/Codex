@@ -119,7 +119,7 @@ export function TransactionForm({
               required
             />
           </label>
-          <fieldset className="ft-compose-choice">
+          <fieldset className="ft-compose-choice ft-compose-payment">
             <legend>Metoda de plată</legend>
             {(
               [

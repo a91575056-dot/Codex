@@ -124,48 +124,39 @@ export default async function TransactionPage({
         title="Tranzacții"
         description="Adaugă și gestionează veniturile și cheltuielile tale."
       />
-      <Card
-        id="transaction-form"
-        className="mb-4 transaction-entry orbit-entry"
-      >
-        <CardHeader>
-          <CardTitle>Adaugă o tranzacție</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {!ledger.accounts.length ? (
-            <p role="alert">
-              Nu ai conturi încă. Creează unul în pagina Setări.
-            </p>
-          ) : (
-            <div className="entry-card-content">
-              <p>
-                Înregistrează încasările și plățile în moneda contului ales.
-              </p>
-              <Modal
-                key={repeat?.id ?? String(params.create || "default")}
-                initialOpen={
-                  !!repeat ||
-                  params.create === "add" ||
-                  params.create === "income" ||
-                  params.create === "expense" ||
-                  params.create === "transfer"
-                }
-                trigger="Adaugă o tranzacție"
-                title="Adaugă în FinTrack"
-                sheet
-              >
-                <DailyCompose
-                  accounts={ledger.accounts}
-                  categories={ledger.categories}
-                  initialKind={initialKind}
-                  requestId={randomUUID()}
-                  repeat={repeat}
-                />
-              </Modal>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <div id="transaction-form" className="ft-entry-toolbar">
+        {!ledger.accounts.length ? (
+          <p role="alert">
+            Nu ai conturi încă. Creează unul în{" "}
+            <Link className="text-link" href="/settings">
+              Setări
+            </Link>
+            .
+          </p>
+        ) : (
+          <Modal
+            key={repeat?.id ?? String(params.create || "default")}
+            initialOpen={
+              !!repeat ||
+              params.create === "add" ||
+              params.create === "income" ||
+              params.create === "expense" ||
+              params.create === "transfer"
+            }
+            trigger="Adaugă o tranzacție"
+            title="Adaugă în FinTrack"
+            sheet
+          >
+            <DailyCompose
+              accounts={ledger.accounts}
+              categories={ledger.categories}
+              initialKind={initialKind}
+              requestId={randomUUID()}
+              repeat={repeat}
+            />
+          </Modal>
+        )}
+      </div>
       <Card className="orbit-history">
         <CardHeader>
           <CardTitle>Tranzacțiile tale</CardTitle>

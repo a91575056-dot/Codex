@@ -877,3 +877,60 @@
     height: 30px;
   }
 }
+
+.ft-entry-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.85rem;
+}
+.ft-entry-toolbar > button {
+  color: var(--accent);
+  background: var(--surface-elevated);
+  border-radius: 999px;
+  min-height: 44px;
+}
+.ft-entry-toolbar > button::before {
+  content: "+";
+  font-size: 1.25rem;
+  line-height: 1;
+}
+dialog.ft-sheet
+  form.ft-compose-form
+  label.ft-compose-amount
+  input[name="amount"],
+dialog.ft-sheet form.ft-compose-transfer label input[name="amount"] {
+  color: var(--text);
+  border-color: transparent;
+  font-size: clamp(2rem, 10vw, 3rem);
+  font-weight: 750;
+  line-height: 1.08;
+  letter-spacing: -0.055em;
+  background: transparent;
+}
+.ft-compose-payment button {
+  padding-inline: 0.58rem;
+}
+dialog.ft-sheet .dialog-head,
+dialog.ft-sheet .dialog-body {
+  padding: 1rem;
+}
+.ft-compose-form > button,
+.ft-compose-transfer > button {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+}
+@media (max-width: 360px) {
+  .ft-compose,
+  .ft-compose-fields,
+  .ft-compose-form {
+    gap: 0.65rem;
+  }
+  .ft-compose-amount {
+    padding: 0.55rem 0.7rem;
+  }
+  .ft-compose-payment button {
+    font-size: 0.82rem;
+    padding-inline: 0.51rem;
+  }
+}
