@@ -8,12 +8,12 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --import tsx --test tests/*.test.ts",
-    "test:ui": "node --import tsx tests/ui12.mjs",
+    "test:ui": "node --import tsx tests/ui13.mjs",
     "test:scene": "node tests/game5.mjs",
-    "profile": "node tests/profile12.mjs",
+    "profile": "node tests/profile13.mjs",
     "test:compat": "node --import tsx --test tests/compat5.mjs",
     "test:visual": "node tests/visual6.mjs",
-    "economy": "node --import tsx tests/economy12.mjs"
+    "economy": "node --import tsx tests/economy13.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",
