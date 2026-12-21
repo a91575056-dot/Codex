@@ -1,3 +1,4 @@
+import { DashboardOverview } from "./dashboard-overview";
 import { paymentLabels } from "@/lib/payment";
 import Link from "next/link";
 import {
@@ -373,16 +374,16 @@ export function Dashboard({
         home
       />
       <DemoNotice />
-      <Stats data={data} />
+      <DashboardOverview data={data} basePath={basePath} demo />
+      <div className="bottom-grid">
+        <Transactions data={data} basePath={basePath} />
+        <Budgets data={data} basePath={basePath} />
+      </div>
       <div className="overview-heading">
         <h2>Perspectiva ta financiară</h2>
         <span>Toate sumele sunt în MDL</span>
       </div>
       <Charts data={data} />
-      <div className="bottom-grid">
-        <Transactions data={data} basePath={basePath} />
-        <Budgets data={data} basePath={basePath} />
-      </div>
       <div className="insight">
         <span>
           <TrendingUp />

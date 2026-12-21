@@ -17,32 +17,50 @@ export function EnvelopeCards({
   return (
     <div className="goal-grid envelope-grid">
       {balances.map((b) => (
-        <Card key={b.id}>
+        <Card key={b.id} className="fin-envelope">
           <CardHeader className="category-card-heading">
             <CardTitle>{b.name}</CardTitle>
-            <span className="category">
-              {b.percent}% · {b.currency}
-            </span>
+            <span className="category">{b.percent}% din venit</span>
           </CardHeader>
           <CardContent>
-            <p>Disponibil{!b.enabled ? " · plan în pauză" : ""}</p>
+            <p className="fin-envelope-label">
+              Disponibil{!b.enabled ? " · plan în pauză" : ""}
+            </p>
             <strong
               className={`stat-value ${b.available < 0 ? "negative" : ""}`}
             >
               {money(b.available / 100, b.currency)}
             </strong>
-            <p>Alocat: {money(b.funded / 100, b.currency)}</p>
-            {!!b.reconciliation && (
-              <p>Corecție: {money(b.reconciliation / 100, b.currency)}</p>
-            )}
-            <p>
-              {b.kind === "investment"
-                ? "Investiții înregistrate"
-                : b.kind === "emergency"
-                  ? "Utilizat din fond"
-                  : "Cheltuit"}
-              : {money(b.spent / 100, b.currency)}
-            </p>
+            <details className="fin-envelope-details">
+              <summary>Detalii buget</summary>
+              <dl>
+                <div>
+                  <dt>Alocat</dt>
+                  <dd>{money(b.funded / 100, b.currency)}</dd>
+                </div>
+                <div>
+                  <dt>
+                    {b.kind === "investment"
+                      ? "Investiții înregistrate"
+                      : b.kind === "emergency"
+                        ? "Utilizat din fond"
+                        : "Cheltuit"}
+                  </dt>
+                  <dd>{money(b.spent / 100, b.currency)}</dd>
+                </div>
+                {!!b.reconciliation && (
+                  <div>
+                    <dt>Corecție</dt>
+                    <dd>{money(b.reconciliation / 100, b.currency)}</dd>
+                  </div>
+                )}
+              </dl>
+              {b.isFallback && (
+                <p className="lab-help">
+                  Include și cheltuielile din categoriile fără buget separat.
+                </p>
+              )}
+            </details>
             {b.kind === "investment" && b.available > 0 && (
               <InvestEnvelopeForm
                 key={`${b.id}:${b.available}:${b.spent}`}
@@ -64,11 +82,6 @@ export function EnvelopeCards({
                 diferență.
               </p>
             )}
-            {b.isFallback && (
-              <p className="lab-help">
-                Include și cheltuielile din categoriile fără buget separat.
-              </p>
-            )}
           </CardContent>
         </Card>
       ))}
@@ -85,7 +98,7 @@ export function DashboardEnvelopes({
   return (
     <section className="dashboard-tools" aria-labelledby="envelopes-title">
       <h2 className="overview-heading" id="envelopes-title">
-        Alocările veniturilor tale
+        Bugete pe categorii
       </h2>
       {!balances.length ? (
         <p>

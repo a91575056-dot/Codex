@@ -166,7 +166,7 @@ test("connected UI: accounts, categories, transactions, budgets, investments, go
       .locator(".stat-value"),
   ).toHaveText("5.899,5 MDL");
   await expect(
-    page.locator(".stats-grid").getByText("325 MDL", { exact: true }),
+    page.locator(".fin-overview").getByText("325 MDL", { exact: true }),
   ).toBeVisible();
   await page.screenshot({
     path: "artifacts/connected-dashboard.png",
@@ -654,12 +654,12 @@ test("dashboard exposes income and every feature; opening balance stays distinct
   await expect(initial.getByText("10.000 MDL", { exact: true })).toBeVisible();
   await page.goto("/");
   const incomeStat = page
-    .locator(".stat-card")
+    .locator(".fin-month-numbers > div")
     .filter({ hasText: "Venituri lunare" });
   const balanceStat = page
     .locator(".stat-card")
     .filter({ hasText: "Sold total" });
-  await expect(incomeStat.locator(".stat-value")).toHaveText("0 MDL");
+  await expect(incomeStat.locator("dd")).toHaveText("0 MDL");
   await expect(balanceStat.locator(".stat-value")).toHaveText("10.000 MDL");
   await expect(
     page.getByRole("heading", {
@@ -723,7 +723,7 @@ test("dashboard exposes income and every feature; opening balance stays distinct
     page.getByRole("heading", { name: "Al doilea venit", exact: true }),
   ).toBeVisible();
   await page.goto("/");
-  await expect(incomeStat.locator(".stat-value")).toHaveText("3.000 MDL");
+  await expect(incomeStat.locator("dd")).toHaveText("3.000 MDL");
   await expect(balanceStat.locator(".stat-value")).toHaveText("13.000 MDL");
   await expect(
     page.getByRole("heading", {
@@ -865,15 +865,15 @@ test("complete finance: transfers stay neutral, recurring confirmation posts onc
   ).toHaveText("1.000 MDL");
   await expect(
     page
-      .locator(".stat-card")
+      .locator(".fin-month-numbers > div")
       .filter({ hasText: "Venituri lunare" })
-      .locator(".stat-value"),
+      .locator("dd"),
   ).toHaveText("0 MDL");
   await expect(
     page
-      .locator(".stat-card")
+      .locator(".fin-month-numbers > div")
       .filter({ hasText: "Cheltuieli lunare" })
-      .locator(".stat-value"),
+      .locator("dd"),
   ).toHaveText("0 MDL");
   await page.goto("/recurring");
   f = card(page, "O regulă nouă");
@@ -982,15 +982,15 @@ test("complete finance: transfers stay neutral, recurring confirmation posts onc
   ).toHaveText("1.105 MDL");
   await expect(
     page
-      .locator(".stat-card")
+      .locator(".fin-month-numbers > div")
       .filter({ hasText: "Venituri lunare" })
-      .locator(".stat-value"),
+      .locator("dd"),
   ).toHaveText("150 MDL");
   await expect(
     page
-      .locator(".stat-card")
+      .locator(".fin-month-numbers > div")
       .filter({ hasText: "Cheltuieli lunare" })
-      .locator(".stat-value"),
+      .locator("dd"),
   ).toHaveText("45 MDL");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/transfers");
@@ -1045,7 +1045,7 @@ test("EUR accounts keep separate totals and receivables settle into history", as
   await expect(
     page.getByRole("region", { name: "Conturi în euro" }),
   ).toContainText("620 EUR");
-  await expect(page.locator(".stats-grid")).toContainText("0 MDL");
+  await expect(page.locator(".fin-overview")).toContainText("0 MDL");
   await page.goto("/reports?currency=EUR");
   await expect(page.locator(".stats-grid")).toContainText("120 EUR");
   await page.goto("/reports?currency=MDL");
@@ -1200,11 +1200,11 @@ test("automatic budgets allocate salaries, carry balances, reserve investments a
   await entry("income", "Venit în pauză", "500", "Alte venituri");
   await page.goto("/");
   const section = page.getByRole("region", {
-    name: "Alocările veniturilor tale",
+    name: "Bugete pe categorii",
   });
   await expect(section).toContainText("2.800 MDL");
   await expect(section).toContainText("1.950 MDL");
-  await expect(page.locator(".stats-grid")).toContainText("13.000 MDL");
+  await expect(page.locator(".fin-overview")).toContainText("13.000 MDL");
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
     await page.evaluate(
@@ -1230,7 +1230,7 @@ test("automatic budgets allocate salaries, carry balances, reserve investments a
     .check();
   await investment.getByRole("button", { name: "Confirmă investiția" }).click();
   await expect(investment.locator(".stat-value")).toHaveText("0 MDL");
-  await expect(page.locator(".stats-grid")).toContainText("11.050 MDL");
+  await expect(page.locator(".fin-overview")).toContainText("11.050 MDL");
   await page.goto("/transactions");
   await expect(
     page.getByRole("heading", {
@@ -1405,9 +1405,9 @@ test("loans: native opt-in, cash balances, no salary allocation, browser creatio
     ).status(),
   ).toBe(409);
   await page.goto("/");
-  await expect(page.locator(".stats-grid")).toContainText("750 MDL");
-  await expect(page.locator(".stats-grid")).toContainText("Venituri lunare");
-  await expect(page.locator(".stats-grid")).not.toContainText("250 MDL");
+  await expect(page.locator(".fin-overview")).toContainText("750 MDL");
+  await expect(page.locator(".fin-overview")).toContainText("Venituri lunare");
+  await expect(page.locator(".fin-overview")).not.toContainText("250 MDL");
   await expect(
     page.getByRole("region", { name: "Situația împrumuturilor" }),
   ).toContainText("250 MDL");
@@ -1457,7 +1457,7 @@ test("loans: native opt-in, cash balances, no salary allocation, browser creatio
     .click();
   await expect(ion).toHaveCount(0);
   await page.goto("/");
-  await expect(page.locator(".stats-grid")).toContainText("1.000 MDL");
+  await expect(page.locator(".fin-overview")).toContainText("1.000 MDL");
   await page.goto("/reports");
   await expect(page.locator(".stats-grid")).not.toContainText("100 MDL");
   await expect(page.locator(".stats-grid")).toContainText("0 MDL");
@@ -1560,9 +1560,7 @@ test("Cash/Card wallets and opening debt repayment keep real balances separate",
   const summary = page.getByLabel("Solduri separate MDL");
   await expect(summary).toContainText("75 MDL");
   await expect(summary).toContainText("160 MDL");
-  await expect(page.locator(".stats-grid .stat-card").first()).toContainText(
-    "235 MDL",
-  );
+  await expect(page.locator(".fin-balance")).toContainText("235 MDL");
   await page.goto("/debts");
   await page
     .getByRole("button", { name: "Adaugă împrumut", exact: true })
@@ -1584,9 +1582,7 @@ test("Cash/Card wallets and opening debt repayment keep real balances separate",
   );
   await dialog.getByRole("button", { name: "Închide dialogul" }).click();
   await page.goto("/");
-  await expect(page.locator(".stats-grid .stat-card").first()).toContainText(
-    "235 MDL",
-  );
+  await expect(page.locator(".fin-balance")).toContainText("235 MDL");
   await page.goto("/debts");
   const loan = card(page, "Datorie existentă QA");
   await expect(loan).toContainText("Datorie de început");
@@ -1604,9 +1600,7 @@ test("Cash/Card wallets and opening debt repayment keep real balances separate",
   await page.goto("/");
   await expect(summary).toContainText("75 MDL");
   await expect(summary).toContainText("410 MDL");
-  await expect(page.locator(".stats-grid .stat-card").first()).toContainText(
-    "485 MDL",
-  );
+  await expect(page.locator(".fin-balance")).toContainText("485 MDL");
   for (const width of [375, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect

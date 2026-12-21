@@ -27,7 +27,7 @@ import {
   Transactions,
   Budgets,
 } from "./finance-view";
-import { Button } from "./ui/button";
+import { DashboardOverview } from "./dashboard-overview";
 import type { FinanceData } from "@/types/finance";
 export function ConnectedStats({ data }: { data: FinanceData }) {
   return (
@@ -97,29 +97,26 @@ export function ConnectedDashboard({ data }: { data: FinanceData }) {
         title="Finanțele tale"
         description="Conturile MDL și EUR sunt afișate separat, fără conversie valutară."
       />
-      <div className="dashboard-quick-actions">
-        <Button asChild>
-          <Link href="/transactions?create=income#transaction-form">
-            <ArrowDownLeft /> Adaugă venit
-          </Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link href="/transactions?create=expense#transaction-form">
-            <ArrowUpRight /> Adaugă cheltuială
-          </Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link href="/investments#new-investment">
-            <TrendingUp /> Adaugă investiție
-          </Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link href="/reports">
-            <FileText /> Vezi rapoartele
-          </Link>
-        </Button>
+      <DashboardOverview data={data} />
+      <DashboardEnvelopes
+        balances={data.envelopes || []}
+        accounts={data.envelopeAccounts || []}
+      />
+      <div className="bottom-grid mt-6">
+        <Transactions
+          data={{ ...data, transactions: data.transactions.slice(0, 5) }}
+          demo={false}
+        />
+        {data.budgets.length ? (
+          <Budgets data={data} />
+        ) : (
+          <div className="demo-note">
+            <strong>Planifică bugetul lunii</strong>
+            <p>Nu ai limite definite încă.</p>
+            <Link href="/budgets">Creează un buget</Link>
+          </div>
+        )}
       </div>
-      <ConnectedStats data={data} />
       {data.loanSummary &&
         Object.entries(data.loanSummary).some(
           ([, s]) => s.receivable || s.payable,
@@ -223,10 +220,6 @@ export function ConnectedDashboard({ data }: { data: FinanceData }) {
           </EmptyState>
         )}
       </ChartCard>
-      <DashboardEnvelopes
-        balances={data.envelopes || []}
-        accounts={data.envelopeAccounts || []}
-      />
       {!data.transactions.length && (
         <section
           className="dashboard-onboarding"
@@ -369,21 +362,6 @@ export function ConnectedDashboard({ data }: { data: FinanceData }) {
           </div>
         </section>
       </details>
-      <div className="bottom-grid mt-6">
-        <Transactions
-          data={{ ...data, transactions: data.transactions.slice(0, 5) }}
-          demo={false}
-        />
-        {data.budgets.length ? (
-          <Budgets data={data} />
-        ) : (
-          <div className="demo-note">
-            <strong>Planifică bugetul lunii</strong>
-            <p>Nu ai limite definite încă.</p>
-            <Link href="/budgets">Creează un buget</Link>
-          </div>
-        )}
-      </div>
       <p className="mt-6 text-sm text-muted-foreground">
         Portofoliul folosește prețuri introduse manual. Tranzacțiile cu dată
         viitoare nu intră în soldul de astăzi.

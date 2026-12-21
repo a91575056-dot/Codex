@@ -396,6 +396,13 @@ export function Shell({
           <span>Tranzacții</span>
         </Link>
         <Link
+          href={prefix + "/budgets"}
+          aria-current={path === prefix + "/budgets" ? "page" : undefined}
+        >
+          <Wallet size={21} />
+          <span>Bugete</span>
+        </Link>
+        <Link
           href="/quick-expense"
           className="capture-tab"
           aria-current={path === "/quick-expense" ? "page" : undefined}
