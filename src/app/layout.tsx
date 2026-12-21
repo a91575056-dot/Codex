@@ -4,8 +4,8 @@ import { ThemeRuntime } from "@/components/theme-control";
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
-    { media: "(prefers-color-scheme: dark)", color: "#090e1a" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f6fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#111422" },
   ],
   width: "device-width",
   initialScale: 1,

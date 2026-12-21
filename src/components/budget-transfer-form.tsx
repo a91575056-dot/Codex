@@ -1,11 +1,16 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { moveCategoryBudget } from "@/app/(workspace)/budgets/actions";
 import {
   divideTransferAmount,
   parseTransferAmount,
 } from "@/lib/budget-transfer";
+import {
+  beginContentSwipe,
+  finishContentSwipe,
+  type SwipeStart,
+} from "@/lib/swipe-gesture";
 import { money } from "@/lib/finance";
 import { Button } from "./ui/button";
 
@@ -24,6 +29,45 @@ export function BudgetTransferForm({
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [review, setReview] = useState(false);
   const [state, action, pending] = useActionState(moveCategoryBudget, {});
+  const detail = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const element = detail.current;
+    const row = element?.closest("[data-envelope-swipe]");
+    if (!element || !row) return;
+    let start: SwipeStart | null = null;
+    const begin = (raw: Event) => {
+      const e = raw as TouchEvent;
+      start =
+        e.touches.length === 1
+          ? beginContentSwipe(
+              e.touches[0],
+              Date.now(),
+              window.innerWidth,
+              e.target,
+            )
+          : null;
+    };
+    const end = (raw: Event) => {
+      const e = raw as TouchEvent;
+      const direction =
+        e.changedTouches.length === 1
+          ? finishContentSwipe(start, e.changedTouches[0], Date.now())
+          : null;
+      start = null;
+      if (direction && !pending) element.open = direction === "left";
+    };
+    const cancel = () => {
+      start = null;
+    };
+    row.addEventListener("touchstart", begin, { passive: true });
+    row.addEventListener("touchend", end, { passive: true });
+    row.addEventListener("touchcancel", cancel, { passive: true });
+    return () => {
+      row.removeEventListener("touchstart", begin);
+      row.removeEventListener("touchend", end);
+      row.removeEventListener("touchcancel", cancel);
+    };
+  }, [pending]);
   const amounts = targets.map((t) => parseTransferAmount(draft[t.id] ?? ""));
   const total = amounts.reduce<number>((sum, n) => sum + (n ?? 0), 0);
   const valid =
@@ -34,7 +78,7 @@ export function BudgetTransferForm({
   });
   const format = (n: number) => money(n / 100, currency);
   return (
-    <details className="goal-detail">
+    <details ref={detail} className="goal-detail">
       <summary>Mută buget</summary>
       <div className="form-grid">
         <p>

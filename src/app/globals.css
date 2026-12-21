@@ -4,6 +4,7 @@
 @import "../styles/system.css";
 @import "../styles/fintrack-2027.css";
 @import "../styles/fintrack-studio.css";
+@import "../styles/fintrack-orbit.css";
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--text);

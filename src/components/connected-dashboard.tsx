@@ -98,11 +98,7 @@ export function ConnectedDashboard({ data }: { data: FinanceData }) {
         description="O privire la conturi, bugete și activitatea ta."
       />
       <DashboardOverview data={data} />
-      <DashboardEnvelopes
-        balances={data.envelopes || []}
-        accounts={data.envelopeAccounts || []}
-      />
-      <div className="bottom-grid mt-6">
+      <div className="bottom-grid ft-orbit-activity">
         <Transactions
           data={{ ...data, transactions: data.transactions.slice(0, 5) }}
           demo={false}
@@ -117,6 +113,10 @@ export function ConnectedDashboard({ data }: { data: FinanceData }) {
           </div>
         )}
       </div>
+      <DashboardEnvelopes
+        balances={data.envelopes || []}
+        accounts={data.envelopeAccounts || []}
+      />
       {data.loanSummary &&
         Object.entries(data.loanSummary).some(
           ([, s]) => s.receivable || s.payable,

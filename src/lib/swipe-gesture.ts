@@ -1,0 +1,32 @@
+type Point = { clientX: number; clientY: number };
+export type SwipeStart = Point & { at: number };
+
+export function beginContentSwipe(
+  touch: Point,
+  now: number,
+  viewport: number,
+  target: EventTarget | null,
+): SwipeStart | null {
+  // Leave iOS's edge navigation and the application's menu gesture alone.
+  if (touch.clientX < 44 || touch.clientX > viewport - 44) return null;
+  if (
+    typeof Element !== "undefined" &&
+    target instanceof Element &&
+    target.closest(
+      "a,button,input,select,textarea,summary,[contenteditable],[data-no-swipe]",
+    )
+  )
+    return null;
+  return { clientX: touch.clientX, clientY: touch.clientY, at: now };
+}
+export function finishContentSwipe(
+  start: SwipeStart | null,
+  end: Point,
+  now: number,
+): "left" | "right" | null {
+  if (!start || now - start.at > 700) return null;
+  const dx = end.clientX - start.clientX,
+    dy = end.clientY - start.clientY;
+  if (Math.abs(dx) < 58 || Math.abs(dx) < Math.abs(dy) * 1.75) return null;
+  return dx < 0 ? "left" : "right";
+}

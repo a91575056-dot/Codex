@@ -1,15 +1,13 @@
 import {
   ArrowDownLeft,
   ArrowUpRight,
-  ArrowRight,
   ArrowLeftRight,
   ChartNoAxesCombined,
   Landmark,
-  CreditCard,
-  Banknote,
   Plus,
 } from "lucide-react";
 import Link from "next/link";
+import { OrbitBalance } from "./orbit-balance";
 import { money } from "@/lib/finance";
 import type { FinanceData } from "@/types/finance";
 
@@ -56,86 +54,70 @@ export function DashboardOverview({
   demo?: boolean;
   basePath?: string;
 }) {
-  const wallet = data.wallets?.MDL;
   const surplus = data.income - data.expenses;
-  const heroAmount = money(data.balance).replace(/\s+MDL$/u, "");
   return (
     <section
-      className={`fin-overview ft-studio-overview ${demo ? "ft-studio-demo" : "ft-studio-connected"}`}
+      className={`fin-overview ft-studio-overview ft-orbit-overview ${demo ? "ft-studio-demo" : "ft-studio-connected"}`}
       aria-label="Bilanț financiar"
     >
-      <div className="ft-studio-balance stat-card">
-        <div className="ft-studio-balance-top">
-          <span>
-            <Landmark size={15} aria-hidden="true" /> Sold total
-          </span>
-          <Link href={basePath + "/settings"}>
-            Conturi <ArrowUpRight size={14} aria-hidden="true" />
+      <OrbitBalance
+        balance={data.balance}
+        wallets={data.wallets}
+        settingsHref={basePath + "/settings"}
+      >
+        <nav className="ft-orbit-actions" aria-label="Acțiuni rapide pe panou">
+          {demo ? (
+            <>
+              <Link href={basePath + "/transactions"}>
+                <span>
+                  <ArrowUpRight aria-hidden="true" />
+                </span>
+                Tranzacții
+              </Link>
+              <Link href={basePath + "/budgets"}>
+                <span>
+                  <Landmark aria-hidden="true" />
+                </span>
+                Bugete
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                className="ft-orbit-action-primary"
+                aria-label="Adaugă cheltuială"
+                href="/transactions?create=expense#transaction-form"
+              >
+                <span>
+                  <Plus aria-hidden="true" />
+                </span>
+                Cheltuială
+              </Link>
+              <Link
+                aria-label="Adaugă venit"
+                href="/transactions?create=income#transaction-form"
+              >
+                <span>
+                  <ArrowDownLeft aria-hidden="true" />
+                </span>
+                Venit
+              </Link>
+              <Link href="/transfers">
+                <span>
+                  <ArrowLeftRight aria-hidden="true" />
+                </span>
+                Transferuri
+              </Link>
+            </>
+          )}
+          <Link href={basePath + "/analytics"}>
+            <span>
+              <ChartNoAxesCombined aria-hidden="true" />
+            </span>
+            Analize
           </Link>
-        </div>
-        <div className="ft-studio-balance-line">
-          <strong className="ft-studio-balance-amount stat-value">
-            {heroAmount}
-            <span> MDL</span>
-          </strong>
-        </div>
-        {wallet ? (
-          <dl className="ft-studio-wallet" aria-label="Solduri separate MDL">
-            <div>
-              <dt>
-                <CreditCard size={15} aria-hidden="true" /> Card
-              </dt>
-              <dd>{money(wallet.card)}</dd>
-            </div>
-            <div>
-              <dt>
-                <Banknote size={15} aria-hidden="true" /> Numerar
-              </dt>
-              <dd>{money(wallet.cash)}</dd>
-            </div>
-            {wallet.other !== 0 && (
-              <div>
-                <dt>Alte conturi</dt>
-                <dd>{money(wallet.other)}</dd>
-              </div>
-            )}
-          </dl>
-        ) : (
-          <p className="ft-studio-wallet-note">
-            Totalul conturilor în lei moldovenești
-          </p>
-        )}
-      </div>
-      <nav className="ft-studio-actions" aria-label="Acțiuni rapide pe panou">
-        {demo ? (
-          <>
-            <Link
-              className="ft-studio-primary"
-              href={basePath + "/transactions"}
-            >
-              <ArrowUpRight aria-hidden="true" /> Tranzacții
-            </Link>
-            <Link href={basePath + "/budgets"}>
-              Bugete <ArrowRight aria-hidden="true" />
-            </Link>
-          </>
-        ) : (
-          <>
-            <Link
-              className="ft-studio-primary"
-              href="/transactions?create=expense#transaction-form"
-            >
-              <Plus aria-hidden="true" /> Adaugă cheltuială
-            </Link>
-            <Link href="/transactions?create=income#transaction-form">
-              <ArrowDownLeft aria-hidden="true" /> Adaugă venit
-            </Link>
-            <Link href="/transfers">
-              <ArrowLeftRight aria-hidden="true" /> Transferuri
-            </Link>
-          </>
-        )}
-      </nav>
+        </nav>
+      </OrbitBalance>
       <div className="fin-month ft-studio-month">
         <div className="ft-studio-month-top">
           <h2>Luna aceasta</h2>

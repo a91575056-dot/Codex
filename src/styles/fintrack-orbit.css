@@ -1,0 +1,295 @@
+/* Balance-first mobile interface, with FinTrack's own identity. */
+:root {
+  --orbit-base: #f4f6fb;
+  --orbit-ink: #f8faff;
+  --orbit-muted: #d1dbff;
+  --orbit-accent: #b6c9ff;
+  --orbit-ring: #d9e4ff54;
+  --orbit-highlight: #445eff;
+}
+:root[data-theme="dark"] {
+  --orbit-base: #111422;
+  --orbit-highlight: #a8b7ff;
+}
+.main-shell:has(.ft-orbit-overview) {
+  background: var(--orbit-base);
+}
+.main-shell:has(.ft-orbit-overview) .page-heading h1 {
+  font-size: clamp(24px, 6vw, 35px);
+  letter-spacing: -0.037em;
+}
+.main-shell:has(.ft-orbit-overview) .page-heading {
+  margin-bottom: 12px;
+}
+
+.fin-overview.ft-orbit-overview {
+  align-items: stretch;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.ft-orbit-overview .ft-orbit-balance.stat-card {
+  grid-column: 1;
+  grid-row: 1;
+  text-align: center;
+  border-radius: 25px;
+  padding: clamp(17px, 3vw, 26px);
+  background-color: #243d98;
+  background-image:
+    radial-gradient(ellipse at 105% -15%, #6483ff 0%, transparent 58%),
+    radial-gradient(ellipse at -2% 110%, #554bae 0%, transparent 60%),
+    linear-gradient(151deg, #162447, #294ab1);
+  color: var(--orbit-ink);
+}
+.ft-orbit-overview .ft-orbit-balance::after {
+  display: none;
+}
+.ft-orbit-balance-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--orbit-muted);
+  font-size: 13px;
+}
+.ft-orbit-currency {
+  padding: 2px 6px;
+  border-radius: 99px;
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  border: 1px solid var(--orbit-ring);
+  color: var(--orbit-ink);
+}
+.ft-orbit-overview .ft-orbit-balance .ft-studio-balance-amount {
+  color: var(--orbit-ink);
+  font-size: clamp(39px, 10vw, 63px);
+  letter-spacing: -0.055em;
+  font-weight: 660;
+  line-height: 1.06;
+}
+.ft-orbit-balance .ft-studio-balance-line {
+  padding: 5px 0 10px;
+}
+.ft-orbit-overview .ft-orbit-balance .ft-studio-balance-amount > span {
+  color: var(--orbit-muted);
+  letter-spacing: 0.02em;
+  font-size: 14px;
+}
+.ft-orbit-account-link {
+  display: inline-flex;
+  min-height: 44px;
+  gap: 6px;
+  align-items: center;
+  background: #f5f8ff1c;
+  color: var(--orbit-ink);
+  border: 1px solid var(--orbit-ring);
+  border-radius: 30px;
+  padding-inline: 13px;
+  font-size: 12px;
+  font-weight: 620;
+}
+.ft-orbit-balance .ft-studio-wallet {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: left;
+  gap: 8px;
+  border: 0;
+  padding-top: 12px;
+}
+.ft-orbit-balance .ft-studio-wallet > div {
+  flex: 1 1 85px;
+  min-width: 0;
+  background: #eff4ff16;
+  padding: 7px 10px;
+  border-radius: 12px;
+}
+.ft-orbit-balance .ft-studio-wallet dt {
+  color: var(--orbit-muted);
+  font-size: 10px;
+}
+.ft-orbit-balance .ft-studio-wallet dd {
+  color: var(--orbit-ink);
+  font-size: 14px;
+}
+.ft-orbit-balance .ft-studio-wallet-note {
+  color: var(--orbit-muted);
+  margin-top: 8px;
+}
+.ft-orbit-actions {
+  display: flex;
+  gap: 8px;
+  margin: 15px 0 0;
+  justify-content: space-evenly;
+}
+.ft-orbit-actions a {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  color: var(--orbit-ink);
+  font-size: 10px;
+  font-weight: 620;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.ft-orbit-actions a > span {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+  background: #f5f8ff24;
+  border: 1px solid var(--orbit-ring);
+  transition:
+    transform 0.15s,
+    background 0.15s;
+}
+.ft-orbit-actions a:hover > span {
+  transform: translateY(-2px);
+  background: #f5f8ff37;
+}
+.ft-orbit-actions a.ft-orbit-action-primary > span {
+  background: #eaf0ff;
+  color: #203e97;
+}
+.ft-orbit-actions a > span > svg {
+  width: 19px;
+  height: 19px;
+}
+.ft-orbit-overview
+  :is(.ft-orbit-actions a, .ft-orbit-account-link):focus-visible {
+  outline-color: #fff;
+}
+
+.ft-orbit-overview .ft-studio-month {
+  grid-column: 2;
+  grid-row: 1;
+  border-radius: 23px;
+}
+.ft-orbit-overview .ft-studio-chart-month > div > span:first-child,
+.ft-orbit-overview .ft-studio-chart-legend span:first-child::before {
+  background: var(--orbit-highlight);
+}
+
+.ft-orbit-activity {
+  margin-top: 6px;
+  margin-bottom: 18px;
+}
+.ft-orbit-activity > [data-slot="card"] {
+  border-radius: 22px;
+}
+.ft-orbit-pockets.ft-studio-ledger.envelope-grid {
+  border-radius: 24px;
+  padding: 0 11px;
+  background: var(--surface);
+}
+.ft-orbit-pockets .fin-envelope-icon {
+  background: #415cff1c;
+  color: var(--orbit-highlight);
+}
+.ft-orbit-pockets .fin-envelope-icon.investment {
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+.ft-orbit-pockets .fin-envelope-icon.emergency {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+@media (max-width: 640px) {
+  .fin-overview.ft-orbit-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ft-orbit-overview .ft-studio-month {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .ft-orbit-overview .ft-orbit-balance.stat-card {
+    padding-top: 14px;
+  }
+  .ft-orbit-actions a > span {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+:root {
+  --accent: #344ad0;
+  --accent-hover: #273aaf;
+  --accent-soft: #e8edff;
+  --background: #f4f6fb;
+  --surface-muted: #edf0f8;
+  --border: #dce1ee;
+  --border-strong: #bcc6e2;
+  --on-accent: #fff;
+}
+:root[data-theme="dark"] {
+  --accent: #aabaff;
+  --accent-hover: #c1ceff;
+  --accent-soft: #252f56;
+  --background: #111422;
+  --surface: #1a1e30;
+  --surface-muted: #222845;
+  --border: #333a55;
+  --border-strong: #576281;
+  --on-accent: #121a33;
+}
+.brand-icon {
+  background: #263f99;
+  color: #eaf0ff;
+}
+.mobile-tabs a[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.mobile-tabs .capture-tab > svg {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.ft-orbit-swipe-region,
+.ft-orbit-pockets [data-envelope-swipe] {
+  touch-action: pan-y pinch-zoom;
+}
+.ft-orbit-currencies {
+  display: inline-flex;
+  gap: 1px;
+  padding: 3px;
+  margin-right: 6px;
+  background: #101d5c44;
+  border-radius: 24px;
+  vertical-align: middle;
+}
+.ft-orbit-currencies button {
+  min-height: 38px;
+  min-width: 43px;
+  padding-inline: 8px;
+  border-radius: 25px;
+  color: var(--orbit-ink);
+  font-size: 11px;
+  font-weight: 650;
+}
+.ft-orbit-currencies button[aria-pressed="true"] {
+  background: #eaf0ff;
+  color: #203e97;
+}
+.ft-orbit-currencies button:focus-visible {
+  outline-color: white;
+}
+@keyframes orbit-balance-in {
+  from {
+    opacity: 0.5;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ft-orbit-swipe-region .ft-studio-balance-amount {
+    animation: orbit-balance-in 160ms ease-out;
+  }
+}
