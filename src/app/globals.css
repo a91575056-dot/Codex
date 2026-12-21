@@ -589,6 +589,9 @@
   border-radius: 16px;
   background: var(--surface);
 }
+.daily-loans-link {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
 .daily-budget-icon {
   display: grid;
   place-items: center;

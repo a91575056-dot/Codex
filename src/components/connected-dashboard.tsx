@@ -3,6 +3,7 @@ import { safeTotal } from "@/lib/planning";
 import Link from "next/link";
 import {
   Wallet,
+  HandCoins,
   ArrowDownLeft,
   ArrowUpRight,
   TrendingUp,
@@ -86,6 +87,20 @@ export function ConnectedDashboard({ data }: { data: FinanceData }) {
     <>
       <Heading title="Finanțele tale" description="" />
       <DashboardOverview data={data} />
+      <Link
+        className="daily-budget-link daily-loans-link"
+        href="/debts"
+        aria-label="Împrumuturi"
+      >
+        <span className="daily-budget-icon">
+          <HandCoins size={18} aria-hidden="true" />
+        </span>
+        <span>
+          <strong>Împrumuturi</strong>
+          <small>De primit și de restituit</small>
+        </span>
+        <ChevronRight size={16} aria-hidden="true" />
+      </Link>
       {totals.length > 0 && (
         <Link className="daily-budget-link" href="/budgets#automatic-budgets">
           <span className="daily-budget-icon">

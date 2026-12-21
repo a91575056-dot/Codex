@@ -6,6 +6,7 @@ import {
   PlusCircle,
   Target,
   LayoutDashboard,
+  HandCoins,
   ArrowLeftRight,
   Wallet,
   Settings,
@@ -25,6 +26,7 @@ const links = [
   ["/budgets", "Bugete", Wallet, "Planificare"],
   ["/goals", "Economii", Target, "Planificare"],
   ["/transfers", "Transferuri", ArrowLeftRight, "Planificare"],
+  ["/debts", "Împrumuturi", HandCoins, "Planificare"],
   ["/settings", "Setări", Settings, "Cont"],
 ] as const;
 export function Shell({
@@ -41,6 +43,9 @@ export function Shell({
   prefix?: string;
 }) {
   const path = usePathname();
+  const visibleLinks = demo
+    ? links.filter(([href]) => href !== "/debts")
+    : links;
   const [open, setOpen] = useState(false);
   const sidebar = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -213,9 +218,9 @@ export function Shell({
           <ThemeControl />
         </div>
         <nav aria-label="Navigare principală">
-          {links.map(([href, label, Icon, group], index) => (
+          {visibleLinks.map(([href, label, Icon, group], index) => (
             <Fragment key={href}>
-              {(index === 0 || group !== links[index - 1][3]) && (
+              {(index === 0 || group !== visibleLinks[index - 1][3]) && (
                 <p className="nav-label">{group}</p>
               )}
               <Link

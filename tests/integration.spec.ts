@@ -1397,8 +1397,25 @@ test("loans: native opt-in, cash balances, no salary allocation, browser creatio
   await expect(
     page.getByRole("region", { name: "Situația împrumuturilor" }),
   ).toHaveCount(0);
-  await page.goto("/debts");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const dashboardLoans = page
+    .getByRole("main")
+    .getByRole("link", { name: "Împrumuturi", exact: true });
+  await expect(dashboardLoans).toBeVisible();
+  await dashboardLoans.click();
+  await expect(page).toHaveURL(/\/debts$/);
   await expect(page.locator("main")).toContainText("250 MDL");
+  await page
+    .locator(".mobile-bar")
+    .getByRole("button", { name: "Deschide meniul" })
+    .click();
+  await expect(
+    page
+      .getByRole("navigation", { name: "Navigare principală" })
+      .getByRole("link", { name: "Împrumuturi", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1280, height: 720 });
   const borrowed = await api.post("/api/shortcut/loans", {
     data: {
       ...payload,
