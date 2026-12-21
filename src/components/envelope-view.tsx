@@ -13,10 +13,12 @@ export function EnvelopeCards({
   balances,
   accounts = [],
   allowBudgetTransfer = false,
+  daily = false,
 }: {
   balances: EnvelopeBalance[];
   accounts?: EnvelopeAccount[];
   allowBudgetTransfer?: boolean;
+  daily?: boolean;
 }) {
   return (
     <div className="goal-grid envelope-grid ft-studio-ledger ft-orbit-pockets">
@@ -100,7 +102,7 @@ export function EnvelopeCards({
                   requestId={randomUUID()}
                 />
               )}
-            {b.kind === "investment" && b.available > 0 && (
+            {!daily && b.kind === "investment" && b.available > 0 && (
               <InvestEnvelopeForm
                 key={`${b.id}:${b.available}:${b.spent}`}
                 ruleId={b.id}
@@ -110,7 +112,7 @@ export function EnvelopeCards({
                 requestId={randomUUID()}
               />
             )}
-            {b.kind === "investment" && b.available === 0 && (
+            {!daily && b.kind === "investment" && b.available === 0 && (
               <p className="lab-help">
                 Bugetul se alimentează la următoarea încasare.
               </p>

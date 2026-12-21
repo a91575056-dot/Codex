@@ -2,7 +2,6 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ArrowLeftRight,
-  ChartNoAxesCombined,
   Landmark,
   Plus,
 } from "lucide-react";
@@ -11,40 +10,6 @@ import { OrbitBalance } from "./orbit-balance";
 import { money } from "@/lib/finance";
 import type { FinanceData } from "@/types/finance";
 
-function ActivityBars({ rows }: { rows: FinanceData["cashFlow"] }) {
-  const windowRows = rows.slice(-5);
-  const scale = Math.max(
-    1,
-    ...windowRows.flatMap((r) => [r.income, r.expenses]),
-  );
-  return (
-    <div className="ft-studio-chart" aria-hidden="true">
-      <div className="ft-studio-chart-legend">
-        <span>Venituri</span>
-        <span>Cheltuieli</span>
-      </div>
-      <div className="ft-studio-chart-bars">
-        {windowRows.map((row, i) => (
-          <div key={`${row.month}-${i}`} className="ft-studio-chart-month">
-            <div>
-              <span
-                title={`Venituri: ${money(row.income)}`}
-                style={{ height: `${Math.max(0, row.income / scale) * 100}%` }}
-              />
-              <span
-                title={`Cheltuieli: ${money(row.expenses)}`}
-                style={{
-                  height: `${Math.max(0, row.expenses / scale) * 100}%`,
-                }}
-              />
-            </div>
-            <small>{row.month}</small>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 export function DashboardOverview({
   data,
   demo = false,
@@ -110,29 +75,19 @@ export function DashboardOverview({
               </Link>
             </>
           )}
-          <Link href={basePath + "/analytics"}>
-            <span>
-              <ChartNoAxesCombined aria-hidden="true" />
-            </span>
-            Analize
-          </Link>
         </nav>
       </OrbitBalance>
-      <div className="fin-month ft-studio-month">
+      <div className="fin-month ft-studio-month daily-month">
         <div className="ft-studio-month-top">
           <h2>Luna aceasta</h2>
-          <Link href={basePath + "/analytics"}>
-            Analize <ChartNoAxesCombined size={15} aria-hidden="true" />
-          </Link>
         </div>
         <div className="ft-studio-month-inner">
           <div className="ft-studio-net">
-            <p>Venituri minus cheltuieli</p>
+            <p>Diferență</p>
             <strong className={surplus < 0 ? "negative" : ""}>
               {money(surplus)}
             </strong>
           </div>
-          {data.cashFlow.length > 0 && <ActivityBars rows={data.cashFlow} />}
         </div>
         <dl className="fin-month-numbers ft-studio-month-numbers">
           <div>

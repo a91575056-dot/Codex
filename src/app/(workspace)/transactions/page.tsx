@@ -1,6 +1,5 @@
 import { TransactionSwipe } from "@/components/transaction-swipe";
 import { ListFilter, ArrowUpRight, ArrowDownLeft } from "lucide-react";
-import { SectionLinks } from "@/components/section-links";
 import { Modal } from "@/components/ui/modal";
 import { FinancialAmount, EmptyState } from "@/components/financial-ui";
 import { paymentLabels } from "@/lib/payment";
@@ -359,39 +358,6 @@ export default async function TransactionPage({
           </div>
         </CardContent>
       </Card>
-      <details className="orbit-tool-disclosure">
-        <summary>Instrumente pentru tranzacții</summary>
-        <SectionLinks
-          label="Instrumente pentru tranzacții"
-          links={[
-            {
-              href: "/import",
-              title: "Importă din CSV",
-              caption: "Adaugă un extras",
-              icon: "upload",
-            },
-            {
-              href: "/transfers",
-              title: "Transfer între conturile mele",
-              caption: "Mută bani între conturi",
-              icon: "transfer",
-            },
-            {
-              href: "/recurring",
-              title: "Venituri și plăți recurente",
-              caption: "Salarii, facturi și abonamente",
-              icon: "recurring",
-            },
-            {
-              href: "/debts",
-              title: "Deschide registrul împrumuturilor",
-              caption:
-                "Împrumuturile afectează soldul, nu veniturile și consumul",
-              icon: "debt",
-            },
-          ]}
-        />
-      </details>
     </>
   );
 }

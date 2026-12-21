@@ -6,16 +6,16 @@ test("dashboard, all navigation destinations and demo export", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Bună, Alex" })).toBeVisible();
-  await page
-    .getByRole("heading", { name: "Flux de numerar", exact: true })
-    .scrollIntoViewIfNeeded();
-  await expect(page.locator(".recharts-surface").first()).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Bilanț financiar" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Flux de numerar", exact: true }),
+  ).toHaveCount(0);
   const sections = [
     ["Tranzacții", "/transactions"],
     ["Bugete", "/budgets"],
-    ["Investiții", "/investments"],
-    ["Analize", "/analytics"],
-    ["Rapoarte", "/reports"],
+    ["Economii", "/goals"],
     ["Setări", "/settings"],
   ];
   for (const [label, url] of sections) {
@@ -25,7 +25,10 @@ test("dashboard, all navigation destinations and demo export", async ({
       .click();
     await expect(page).toHaveURL(url);
     await expect(
-      page.getByRole("heading", { name: label, exact: true }),
+      page.getByRole("heading", {
+        name: label === "Economii" ? "Obiective de economisire" : label,
+        exact: true,
+      }),
     ).toBeVisible();
     await expect(
       page
@@ -85,7 +88,9 @@ test("mobile menu navigates and pages fit the viewport", async ({ page }) => {
 test("desktop dashboard screenshot", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto("/");
-  await expect(page.locator(".recharts-surface").first()).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Bilanț financiar" }),
+  ).toBeVisible();
   await page.screenshot({
     path: "artifacts/fintrack-dashboard.png",
     fullPage: true,
@@ -267,4 +272,43 @@ test("the floating mobile dock follows the current section and keeps all tap tar
   );
   await page.keyboard.press("Escape");
   await expect(dock).toHaveAttribute("data-active-tab", "3");
+});
+
+test("daily layout exposes only core money actions and uses the installed app mark", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/demo");
+  await expect(page.locator(".mobile-bar img")).toHaveAttribute(
+    "src",
+    "/icons/fintrack-orbit-180.png",
+  );
+  await expect(
+    page
+      .getByRole("navigation", { name: "Acțiuni rapide pe panou" })
+      .getByRole("link", { name: "Analize" }),
+  ).toHaveCount(0);
+  await page
+    .locator(".mobile-bar")
+    .getByRole("button", { name: "Deschide meniul" })
+    .click();
+  const nav = page.getByRole("navigation", { name: "Navigare principală" });
+  await expect(nav.getByRole("link")).toHaveCount(6);
+  for (const name of [
+    "Investiții",
+    "Analize",
+    "Rapoarte",
+    "Laborator de decizii",
+    "Import CSV",
+  ]) {
+    await expect(nav.getByRole("link", { name, exact: true })).toHaveCount(0);
+  }
+  await page.keyboard.press("Escape");
+  await page.goto("/demo/goals");
+  await expect(
+    page.getByRole("link", { name: /Simulează acest obiectiv/ }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "Economii pe monede" }),
+  ).toBeVisible();
 });

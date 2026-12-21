@@ -1,28 +1,21 @@
-import Link from "next/link";
-import { Target, ArrowRight, CalendarDays } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "./ui/card";
-import { Button } from "./ui/button";
 import { Heading, DemoNotice } from "./finance-view";
 import { GoalForm, ContributionForm, DeleteGoalRecord } from "./goal-forms";
 import {
   goalProgress,
-  compareScenario,
-  readScenarioSnapshot,
   todayISO,
   type Goal,
   type Contribution,
-  type Scenario,
 } from "@/lib/goals";
 import { money as formatMoney } from "@/lib/finance";
 export function GoalsView({
   goals,
   contributions,
-  scenarios,
   demo = false,
 }: {
   goals: Goal[];
   contributions: Contribution[];
-  scenarios: Scenario[];
   demo?: boolean;
 }) {
   const today = demo ? "2026-11-11" : todayISO();
@@ -30,7 +23,7 @@ export function GoalsView({
     <>
       <Heading
         title="Obiective de economisire"
-        description="Urmărește economiile dedicate și compară planurile cu progresul real."
+        description="Pune bani deoparte și urmărește cât mai ai până la obiectiv."
       />
       {demo && <DemoNotice />}
       <section
@@ -58,14 +51,9 @@ export function GoalsView({
           );
         })}
       </section>
-      <div className="goal-intro">
-        <Target />
-        <p>
-          Contribuțiile reprezintă economii înregistrate manual. Nu sunt plăți
-          și nu se scad din soldul conturilor. Scenariile salvate păstrează
-          ipotezele originale.
-        </p>
-      </div>
+      <p className="lab-help mb-4">
+        Contribuțiile sunt evidențiate separat și nu se scad din sold.
+      </p>
       {!demo && (
         <Card className="mb-6">
           <CardHeader>
@@ -87,9 +75,12 @@ export function GoalsView({
           const money = (amount: number) => formatMoney(amount, goal.currency);
           const progress = goalProgress(goal, contributions, today);
           const entries = contributions.filter((c) => c.goal_id === goal.id);
-          const plans = scenarios.filter((s) => s.goal_id === goal.id);
           return (
-            <Card key={goal.id} className="ft-goal-card orbit-goal-pocket">
+            <Card
+              key={goal.id}
+              data-goal-id={goal.id}
+              className="ft-goal-card orbit-goal-pocket"
+            >
               <CardHeader className="section-heading">
                 <CardTitle>{goal.name}</CardTitle>
                 <span className="category">
@@ -134,21 +125,6 @@ export function GoalsView({
                       ? "Obiectivul este acoperit."
                       : `Necesar orientativ: ${money(progress.requiredMonthly / 100)} / lună, inclusiv luna curentă.`}
                 </p>
-                {goal.currency === "MDL" ? (
-                  <Button asChild variant="outline">
-                    <Link
-                      href={`${demo ? "/demo" : ""}/decision-lab?goal=${goal.id}`}
-                    >
-                      Simulează acest obiectiv <ArrowRight />
-                    </Link>
-                  </Button>
-                ) : (
-                  <p className="lab-help">
-                    Economii în EUR, separate de soldul în MDL. Contribuțiile
-                    sunt în EUR. Simularea pe veniturile în MDL necesită un curs
-                    de schimb și nu este disponibilă pentru acest obiectiv.
-                  </p>
-                )}
                 {!demo && (
                   <>
                     <details className="goal-detail">
@@ -182,115 +158,6 @@ export function GoalsView({
                     </div>
                   ))}
                 </details>
-                <div className="goal-plans">
-                  <h3>Plan versus rezultat real</h3>
-                  {!plans.length ? (
-                    <p className="lab-help">
-                      Deschide obiectivul în laborator și salvează un scenariu.
-                      Aici vei compara apoi progresul cu planul inițial.
-                    </p>
-                  ) : (
-                    plans.map((s) => {
-                      const c = compareScenario(s, progress.saved, today);
-                      const snapshot = readScenarioSnapshot(s.snapshot);
-                      return (
-                        <div className="goal-plan" key={s.id}>
-                          <strong>{s.name}</strong>
-                          <p>
-                            Salvat la {s.saved_on} ·{" "}
-                            {money(s.monthly_minor / 100)} / interval lunar
-                          </p>
-                          <div className="goal-comparison">
-                            <span>
-                              Plan până acum <b>{money(c.expected / 100)}</b>
-                            </span>
-                            <span>
-                              Economii înregistrate{" "}
-                              <b>{money(c.actual / 100)}</b>
-                            </span>
-                            <span>
-                              Diferență{" "}
-                              <b
-                                className={
-                                  c.delta >= 0 ? "positive" : "negative"
-                                }
-                              >
-                                {c.delta > 0 ? "+" : ""}
-                                {money(c.delta / 100)}
-                              </b>
-                            </span>
-                          </div>
-                          <p className="lab-help">
-                            {c.months} intervale lunare încheiate. Țintă
-                            originală: {money(s.target_minor / 100)}.{" "}
-                            {goal.target_minor !== s.target_minor
-                              ? "Obiectivul a fost modificat; comparația păstrează ținta originală."
-                              : ""}{" "}
-                            Comparația folosește contribuțiile înregistrate,
-                            inclusiv eventualele corectări ale istoricului.
-                          </p>
-                          <details className="goal-detail">
-                            <summary>Vezi ipotezele salvate</summary>
-                            <p className="lab-help">
-                              Țintă: {money(s.target_minor / 100)} · economii la
-                              salvare: {money(s.saved_minor / 100)} ·
-                              contribuție lunară planificată:{" "}
-                              {money(s.monthly_minor / 100)}.
-                            </p>
-                            {snapshot?.baseline && (
-                              <p className="lab-help">
-                                Istoric: {snapshot.baseline.period} · venit
-                                mediu{" "}
-                                {money(snapshot.baseline.incomeMinor / 100)} ·
-                                cheltuieli medii{" "}
-                                {money(snapshot.baseline.expensesMinor / 100)}.
-                              </p>
-                            )}
-                            {snapshot?.inputs && (
-                              <p className="lab-help">
-                                Marjă:{" "}
-                                {money(snapshot.inputs.bufferMinor / 100)} · șoc
-                                de venit testat: {snapshot.inputs.shockPercent}
-                                %.
-                              </p>
-                            )}
-                            {snapshot && (
-                              <ul className="lab-help">
-                                {snapshot.baseline.categories.map(
-                                  (category) => {
-                                    const percent = Object.hasOwn(
-                                      snapshot.inputs.cuts,
-                                      category.id,
-                                    )
-                                      ? snapshot.inputs.cuts[category.id]
-                                      : 0;
-                                    return percent > 0 ? (
-                                      <li key={category.id}>
-                                        {category.name}: reducere {percent}% din{" "}
-                                        {money(category.monthlyMinor / 100)} /
-                                        lună.
-                                      </li>
-                                    ) : null;
-                                  },
-                                )}
-                              </ul>
-                            )}
-                            {!snapshot && (
-                              <p className="lab-help">
-                                Ipotezele detaliate nu sunt disponibile într-un
-                                format valid. Comparația folosește valorile
-                                originale salvate.
-                              </p>
-                            )}
-                          </details>
-                          {!demo && (
-                            <DeleteGoalRecord id={s.id} type="scenario" />
-                          )}
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
                 {!demo && <DeleteGoalRecord id={goal.id} type="goal" />}
               </CardContent>
             </Card>

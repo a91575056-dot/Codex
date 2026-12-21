@@ -1,12 +1,5 @@
 import { GoalsView } from "@/components/goals-view";
-import { demoGoals, demoContributions, demoScenarios } from "@/lib/demo-goals";
+import { demoGoals, demoContributions } from "@/lib/demo-goals";
 export default function DemoGoals() {
-  return (
-    <GoalsView
-      goals={demoGoals}
-      contributions={demoContributions}
-      scenarios={demoScenarios}
-      demo
-    />
-  );
+  return <GoalsView goals={demoGoals} contributions={demoContributions} demo />;
 }

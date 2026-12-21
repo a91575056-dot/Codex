@@ -550,3 +550,92 @@
     font-size: 9px;
   }
 }
+
+.fintrack-app-mark.brand-icon {
+  background: transparent;
+  overflow: hidden;
+  border-radius: 10px;
+  flex: none;
+}
+.fintrack-app-mark > img {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+.daily-month .ft-studio-month-inner {
+  display: block;
+}
+.daily-month .ft-studio-net {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.daily-month .ft-studio-net > p {
+  font-size: 12px;
+}
+.daily-month .ft-studio-month-numbers > div {
+  padding-block: 5px;
+}
+.daily-budget-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 56px;
+  margin-block: 0 12px;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.daily-budget-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.daily-budget-link small {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.daily-budget-total {
+  font-size: 13px;
+  font-weight: 650;
+  max-width: 15ch;
+  overflow-wrap: anywhere;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.daily-advanced {
+  margin-block: 18px;
+}
+.daily-advanced nav {
+  display: grid;
+}
+.daily-advanced nav a {
+  min-height: 44px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 5px;
+  border-top: 1px solid var(--border);
+}
+.daily-transactions > [data-slot="card"] {
+  margin-block: 0;
+}
+.daily-upcoming {
+  border-top: 1px solid var(--border);
+  padding: 12px 2px;
+}
+.daily-upcoming p {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 5px;
+}

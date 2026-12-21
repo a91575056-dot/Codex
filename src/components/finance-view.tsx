@@ -10,7 +10,6 @@ import {
   CalendarDays,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "./ui/card";
-import { Button } from "./ui/button";
 import { CashChart, AllocationChart } from "./deferred-charts";
 import { money } from "@/lib/finance";
 import type { FinanceData } from "@/types/finance";
@@ -30,7 +29,7 @@ export function Heading({
           <span aria-hidden="true" /> FinTrack
         </p>
         <h1>{title}</h1>
-        <p className="subtitle">{description}</p>
+        {description && <p className="subtitle">{description}</p>}
       </div>
       {home && (
         <span className="date-chip">
@@ -379,27 +378,6 @@ export function Dashboard({
       <div className="bottom-grid">
         <Transactions data={data} basePath={basePath} />
         <Budgets data={data} basePath={basePath} />
-      </div>
-      <div className="overview-heading">
-        <h2>Perspectiva ta financiară</h2>
-        <span>Toate sumele sunt în MDL</span>
-      </div>
-      <Charts data={data} />
-      <div className="insight">
-        <span>
-          <TrendingUp />
-        </span>
-        <div>
-          <strong>Fiecare decizie mică construiește un viitor mai bun.</strong>
-          <p>
-            Urmărește-ți obiceiurile și înțelege mai bine unde ajung banii tăi.
-          </p>
-        </div>
-        <Button asChild variant="outline">
-          <Link href={basePath + "/decision-lab"}>
-            Testează o decizie <ArrowRight />
-          </Link>
-        </Button>
       </div>
     </>
   );

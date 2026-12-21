@@ -135,7 +135,8 @@ test("connected UI: accounts, categories, transactions, budgets, investments, go
   await expect(
     goal.getByText("500 MDL", { exact: true }).first(),
   ).toBeVisible();
-  await goal.getByRole("link", { name: "Simulează acest obiectiv" }).click();
+  const nativeGoalId = await goal.getAttribute("data-goal-id");
+  await page.goto(`/decision-lab?goal=${nativeGoalId}`);
   await expect(
     page.getByLabel("Economii deja dedicate obiectivului (MDL)"),
   ).toHaveValue("500.00");
@@ -147,7 +148,7 @@ test("connected UI: accounts, categories, transactions, budgets, investments, go
     page.getByRole("status").filter({ hasText: "Scenariul a fost salvat" }),
   ).toBeVisible();
   await page.goto("/goals");
-  await expect(page.getByText("Plan laptop", { exact: true })).toBeVisible();
+  await expect(page.getByText("Plan laptop", { exact: true })).toHaveCount(0);
   await page.goto("/reports");
   await expect(page.getByText("1.899,5 MDL", { exact: true })).toBeVisible();
   const promise = page.waitForEvent("download");
@@ -669,22 +670,16 @@ test("dashboard exposes income and every feature; opening balance stays distinct
   await expect(
     page.getByText(/Acesta nu se numără ca venit lunar/),
   ).toBeVisible();
-  await page
-    .getByText("Toate instrumentele financiare", { exact: true })
-    .click();
-  const tools = page.getByRole("region", { name: "Ce vrei să gestionezi?" });
+  const nav = page.getByRole("navigation", { name: "Navigare principală" });
   for (const href of [
     "/settings",
     "/budgets",
     "/goals",
-    "/investments",
-    "/analytics",
-    "/reports",
-    "/decision-lab",
-    "/iphone",
-  ]) {
-    await expect(tools.locator(`a[href="${href}"]`)).toBeVisible();
-  }
+    "/transactions",
+    "/transfers",
+  ])
+    await expect(nav.locator(`a[href="${href}"]`)).toBeVisible();
+  await expect(nav.locator('a[href="/investments"]')).toHaveCount(0);
   await page.getByRole("link", { name: "Adaugă venit", exact: true }).click();
   await expect(page).toHaveURL(/create=income#transaction-form/);
   let form = card(page, "Adaugă o tranzacție");
@@ -885,11 +880,8 @@ test("complete finance: transfers stay neutral, recurring confirmation posts onc
   await f.getByRole("button", { name: "Creează regula", exact: true }).click();
   let rule = card(page, "Abonament complet");
   await expect(rule).toBeVisible();
-  await page.goto("/");
-  await expect(
-    page.getByRole("region", { name: "Următoarele scadențe" }),
-  ).toContainText("Abonament complet");
   await page.goto("/recurring");
+  await expect(card(page, "Abonament complet")).toBeVisible();
   rule = card(page, "Abonament complet");
   await rule.getByText("Confirmă scadența", { exact: true }).click();
   await rule.getByLabel(/Confirm că această scadență/).check();
@@ -1042,9 +1034,13 @@ test("EUR accounts keep separate totals and receivables settle into history", as
     page.locator(".ledger-item").filter({ hasText: "Salariu în euro" }),
   ).toContainText("120 EUR");
   await page.goto("/");
-  await expect(
-    page.getByRole("region", { name: "Conturi în euro" }),
-  ).toContainText("620 EUR");
+  await page
+    .getByRole("group", { name: "Moneda soldului" })
+    .getByRole("button", { name: "EUR", exact: true })
+    .click();
+  await expect(page.locator(".ft-orbit-balance .stat-value")).toContainText(
+    "620 EUR",
+  );
   await expect(page.locator(".fin-overview")).toContainText("0 MDL");
   await page.goto("/reports?currency=EUR");
   await expect(page.locator(".stats-grid")).toContainText("120 EUR");
@@ -1110,9 +1106,13 @@ test("EUR accounts keep separate totals and receivables settle into history", as
     fullPage: true,
   });
   await page.goto("/");
-  await expect(
-    page.getByRole("region", { name: "Conturi în euro" }),
-  ).toContainText("620 EUR");
+  await page
+    .getByRole("group", { name: "Moneda soldului" })
+    .getByRole("button", { name: "EUR", exact: true })
+    .click();
+  await expect(page.locator(".ft-orbit-balance .stat-value")).toContainText(
+    "620 EUR",
+  );
 });
 
 test("automatic budgets allocate salaries, carry balances, reserve investments and emergency funds", async ({
@@ -1199,52 +1199,30 @@ test("automatic budgets allocate salaries, carry balances, reserve investments a
   await expect(auto).toContainText("În pauză");
   await entry("income", "Venit în pauză", "500", "Alte venituri");
   await page.goto("/");
-  const section = page.getByRole("region", {
-    name: "Bugete pe categorii",
-  });
+  await expect(page.locator(".fin-overview")).toContainText("13.000 MDL");
+  await page.goto("/budgets");
+  const section = page.getByRole("region", { name: "Bugete automate MDL" });
   await expect(section).toContainText("2.800 MDL");
   await expect(section).toContainText("1.950 MDL");
-  await expect(page.locator(".fin-overview")).toContainText("13.000 MDL");
-  await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
-  await page.screenshot({
-    path: "artifacts/automatic-budgets-mobile.png",
-    caret: "initial",
-    fullPage: true,
-  });
-  const investment = section.locator("[data-slot=card]").filter({
-    has: page.getByRole("heading", { name: "Investiții", exact: true }),
-  });
-  await investment
-    .getByText("Am investit suma disponibilă", { exact: true })
-    .click();
-  await investment
-    .getByLabel("Contul din care ai investit")
-    .selectOption({ label: "Cont personal · MDL" });
-  await investment
-    .getByLabel("Confirm că am investit", { exact: false })
-    .check();
-  await investment.getByRole("button", { name: "Confirmă investiția" }).click();
-  await expect(investment.locator(".stat-value")).toHaveText("0 MDL");
-  await expect(page.locator(".fin-overview")).toContainText("11.050 MDL");
+  await expect(section.getByText("Am investit suma disponibilă")).toHaveCount(
+    0,
+  );
   await page.goto("/transactions");
   await expect(
     page.getByRole("heading", {
       name: "Investiție confirmată din buget",
       exact: true,
     }),
-  ).toHaveCount(1);
+  ).toHaveCount(0);
   await page.goto("/settings#budget-percentages");
   await config.getByLabel("Împărțirea veniturilor noi").selectOption("true");
   await config.getByRole("button", { name: "Salvează procentele" }).click();
   await expect(config.getByRole("status")).toContainText("Plan salvat");
   await entry("income", "Venit după investiție", "1000", "Alte venituri");
-  await page.goto("/");
-  await expect(investment.locator(".stat-value")).toHaveText("150 MDL");
+  await page.goto("/budgets");
+  await expect(budget("Investiții").locator(".stat-value")).toHaveText(
+    "2.100 MDL",
+  );
 });
 
 test("redesign: connected responsive layouts and persistent themes", async ({
@@ -1301,8 +1279,7 @@ test("redesign: connected responsive layouts and persistent themes", async ({
     .first()
     .click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByLabel("Moneda implicită a rapoartelor").selectOption("EUR");
-  await page.goto("/reports");
+  await page.goto("/reports?currency=EUR");
   await expect(page.getByLabel("Moneda raportului")).toHaveValue("EUR");
   await page.goto("/transactions");
   await page
@@ -1410,7 +1387,9 @@ test("loans: native opt-in, cash balances, no salary allocation, browser creatio
   await expect(page.locator(".fin-overview")).not.toContainText("250 MDL");
   await expect(
     page.getByRole("region", { name: "Situația împrumuturilor" }),
-  ).toContainText("250 MDL");
+  ).toHaveCount(0);
+  await page.goto("/debts");
+  await expect(page.locator("main")).toContainText("250 MDL");
   const borrowed = await api.post("/api/shortcut/loans", {
     data: {
       ...payload,

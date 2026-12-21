@@ -1,6 +1,6 @@
 import { SectionFigure } from "@/components/orbit-ui";
-import { SectionLinks } from "@/components/section-links";
-import { ThemeControl, CurrencyPreference } from "@/components/theme-control";
+import Link from "next/link";
+import { ThemeControl } from "@/components/theme-control";
 import { getEnvelopes } from "@/lib/supabase/envelope-repository";
 import { EnvelopeConfig, StartEnvelopes } from "@/components/envelope-forms";
 import { ProfileNameForm } from "@/components/profile-name-form";
@@ -32,47 +32,21 @@ export default async function SettingsPage() {
         note={ledger.user.email}
       />
       <nav className="settings-nav" aria-label="Secțiunile setărilor">
+        <a href="#account-settings">Conturi</a>
         <a href="#profile-settings">Profil</a>
         <a href="#appearance-settings">Aspect</a>
         <a href="#budget-percentages">Procente</a>
-        <a href="#account-settings">Conturi</a>
         <a href="#category-settings">Categorii</a>
       </nav>
-      <div className="demo-banner">
-        <p>
-          Cont: {ledger.user.email} · Fus orar pentru calcule: Europe/Chisinau.
-          Înregistrările nu conectează conturi bancare reale.
-        </p>
-      </div>
-      <SectionLinks
-        label="Dispozitive și securitate"
-        links={[
-          {
-            href: "/install",
-            title: "Instalează FinTrack pe iPhone",
-            caption: "Adaugă aplicația pe ecranul principal",
-            icon: "device",
-          },
-          {
-            href: "/iphone",
-            title: "iPhone: cheltuieli fără browser și telefoane conectate",
-            caption: "Scurtături și widget",
-            icon: "device",
-          },
-          {
-            href: "/auth/update-password",
-            title: "Schimbă parola contului",
-            caption: "Securitate",
-            icon: "security",
-          },
-        ]}
-      />
       <Card id="profile-settings" className="mb-6">
         <CardHeader>
           <CardTitle>Profilul tău</CardTitle>
         </CardHeader>
         <CardContent>
           <ProfileNameForm name={profileName(ledger.user)} />
+          <Link className="text-link" href="/auth/update-password">
+            Schimbă parola
+          </Link>
         </CardContent>
       </Card>
       <Card id="appearance-settings" className="mb-6">
@@ -89,7 +63,6 @@ export default async function SettingsPage() {
             </div>
             <ThemeControl />
           </div>
-          <CurrencyPreference />
         </CardContent>
       </Card>
       <section id="budget-percentages" className="mb-8">

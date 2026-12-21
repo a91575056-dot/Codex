@@ -3,21 +3,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  Repeat,
-  Upload,
   PlusCircle,
   Target,
-  FlaskConical,
   LayoutDashboard,
   ArrowLeftRight,
   Wallet,
-  ChartNoAxesCombined,
-  ChartPie,
-  FileText,
   Settings,
-  ShieldCheck,
   ChevronRight,
-  ArrowUpRight,
   Menu,
   X,
 } from "lucide-react";
@@ -28,21 +20,12 @@ import { Fragment } from "react";
 import { FinTrackMark } from "./fintrack-mark";
 import { PullToRefresh } from "./pull-to-refresh";
 const links = [
-  ["/", "Panou de control", LayoutDashboard, "General"],
-  ["/transactions", "Tranzacții", ArrowLeftRight, "General"],
-  ["/budgets", "Bugete", Wallet, "General"],
-  ["/investments", "Investiții", ChartNoAxesCombined, "Planificare"],
-  ["/goals", "Obiective", Target, "Planificare"],
-  ["/debts", "Datorii și împrumuturi", Wallet, "Planificare"],
-  ["/recurring", "Recurente", Repeat, "Planificare"],
+  ["/", "Panou de control", LayoutDashboard, "Banii tăi"],
+  ["/transactions", "Tranzacții", ArrowLeftRight, "Banii tăi"],
+  ["/budgets", "Bugete", Wallet, "Planificare"],
+  ["/goals", "Economii", Target, "Planificare"],
   ["/transfers", "Transferuri", ArrowLeftRight, "Planificare"],
-  ["/analytics", "Analize", ChartPie, "Perspective"],
-  ["/reports", "Rapoarte", FileText, "Perspective"],
-  ["/decision-lab", "Laborator de decizii", FlaskConical, "Perspective"],
-  ["/quick-expense", "Cheltuială rapidă", PlusCircle, "Instrumente"],
-  ["/import", "Import CSV", Upload, "Instrumente"],
-  ["/iphone", "iPhone și scurtături", ShieldCheck, "Instrumente"],
-  ["/settings", "Setări", Settings, "Instrumente"],
+  ["/settings", "Setări", Settings, "Cont"],
 ] as const;
 export function Shell({
   children,
@@ -304,21 +287,6 @@ export function Shell({
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="demo-note">
-            <ShieldCheck size={23} />
-            <strong>
-              {demo ? "Un spațiu de explorare" : "Spațiul tău personal"}
-            </strong>
-            <p>
-              {demo
-                ? "Descoperă FinTrack cu date fictive, fără conturi conectate."
-                : "Tranzacțiile tale sunt salvate în contul autentificat."}
-            </p>
-            <Link href={prefix + "/settings"}>
-              {demo ? "Despre modul demo" : "Despre cont"}{" "}
-              <ArrowUpRight size={14} />
-            </Link>
-          </div>
           <div className="profile">
             <span className="avatar">
               {demo

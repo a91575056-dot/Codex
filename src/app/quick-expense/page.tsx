@@ -6,7 +6,6 @@ import { ArrowLeft } from "lucide-react";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { getLedger } from "@/lib/supabase/repository";
 import { QuickExpenseForm } from "@/components/quick-expense-form";
-import { IphoneSetup } from "@/components/iphone-setup";
 export const instant = false;
 export default async function QuickExpensePage() {
   const demo = !supabaseConfig();
@@ -66,12 +65,6 @@ export default async function QuickExpensePage() {
         requestId={demo ? "00000000-0000-4000-8000-000000000012" : randomUUID()}
         demo={demo}
       />
-      <p className="mt-6">
-        <Link href="/install" className="text-link">
-          Instalează FinTrack pe ecranul iPhone-ului
-        </Link>
-      </p>
-      <IphoneSetup />
     </main>
   );
 }

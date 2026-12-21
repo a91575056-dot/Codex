@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-test("demo goals show real-versus-plan math and load linked goal into the lab without writes", async ({
+test("demo goals show savings progress without editing or extra planning tools", async ({
   page,
 }) => {
   await page.goto("/demo/goals");
@@ -10,24 +10,14 @@ test("demo goals show real-versus-plan math and load linked goal into the lab wi
   await expect(
     page.getByRole("progressbar", { name: "Progres Fond de urgență · DEMO" }),
   ).toHaveAttribute("aria-valuenow", "55");
-  await expect(page.getByText("5.950 MDL", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("5.500 MDL", { exact: true }).last(),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Creează obiectivul" }),
   ).toHaveCount(0);
-  await page.getByRole("link", { name: "Simulează acest obiectiv" }).click();
-  await expect(page).toHaveURL(/\/demo\/decision-lab\?goal=/);
-  await expect(page.getByLabel("Valoare obiectiv (MDL)")).toHaveValue(
-    "10000.00",
-  );
   await expect(
-    page.getByLabel("Economii deja dedicate obiectivului (MDL)"),
-  ).toHaveValue("5500.00");
-  await expect(page.getByLabel("Valoare obiectiv (MDL)")).toHaveAttribute(
-    "readonly",
-    "",
-  );
-  await expect(
-    page.getByRole("button", { name: "Salvează scenariul pentru obiectiv" }),
+    page.getByRole("link", { name: "Simulează acest obiectiv" }),
   ).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/demo/goals");
