@@ -18,23 +18,29 @@ export function TransactionForm({
   categories,
   transaction,
   initialKind = "expense",
+  compact = false,
+  repeat,
 }: {
   accounts: AccountRow[];
   categories: CategoryRow[];
   transaction?: TransactionRow;
   initialKind?: "income" | "expense";
+  compact?: boolean;
+  repeat?: TransactionRow;
 }) {
+  const seed = transaction ?? repeat;
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [formVersion, setFormVersion] = useState(0);
   const [kind, setKind] = useState<"income" | "expense">(
-    transaction?.kind || initialKind,
+    seed?.kind || initialKind,
   );
   const [fields, setFields] = useState({
-    description: transaction?.description || "",
-    amount: transaction ? (transaction.amount_minor / 100).toFixed(2) : "",
-    account_id: transaction?.account_id || accounts[0]?.id || "",
-    category_id: transaction?.category_id || "",
+    description: seed?.description || "",
+    amount: seed ? (seed.amount_minor / 100).toFixed(2) : "",
+    account_id: seed?.account_id || accounts[0]?.id || "",
+    category_id: seed?.category_id || "",
     payment_method:
-      transaction?.payment_method ||
+      seed?.payment_method ||
       (accounts[0]?.account_type === "cash" ||
       accounts[0]?.account_type === "card"
         ? accounts[0].account_type
@@ -57,18 +63,29 @@ export function TransactionForm({
       }
       if (name === "payment_method") {
         const selected = accounts.find((a) => a.id === current.account_id);
-        if (selected && !matchesPaymentMethod(selected, value))
+        if (!selected || !matchesPaymentMethod(selected, value))
           next.account_id =
             accounts.find(
               (a) =>
-                a.currency === selected.currency && a.account_type === value,
-            )?.id || "";
+                a.currency === selected?.currency &&
+                matchesPaymentMethod(a, value),
+            )?.id ||
+            (compact
+              ? accounts.find((a) => matchesPaymentMethod(a, value))?.id
+              : "") ||
+            "";
       }
       return next;
     });
   }
   const [state, action, pending] = useActionState(
     async (previous: Parameters<typeof saveTransaction>[0], form: FormData) => {
+      if (compact && !String(form.get("description") ?? "").trim()) {
+        const category = categories.find(
+          (c) => c.id === form.get("category_id"),
+        );
+        if (category) form.set("description", category.name);
+      }
       const result = await saveTransaction(previous, form);
       if (result.success && !transaction)
         setFields((current) => ({
@@ -82,6 +99,168 @@ export function TransactionForm({
     },
     {},
   );
+  const amountLabel = `Sumă (${accounts.find((a) => a.id === fields.account_id)?.currency || "MDL"})`;
+  const eligible = categories.filter((category) => category.kind === kind);
+  if (compact)
+    return (
+      <form action={action} className="ft-compose-form">
+        <input type="hidden" name="kind" value={kind} />
+        <fieldset disabled={pending} className="ft-compose-fields">
+          <label className="ft-compose-amount">
+            {amountLabel}
+            <input
+              name="amount"
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="0,00"
+              pattern="[0-9]{1,10}([.,][0-9]{1,2})?"
+              value={fields.amount}
+              onChange={(e) => change("amount", e.target.value)}
+              required
+            />
+          </label>
+          <fieldset className="ft-compose-choice">
+            <legend>Metoda de plată</legend>
+            {(
+              [
+                ["card", "Card"],
+                ["cash", "Numerar"],
+                ["unspecified", "Altă metodă"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={fields.payment_method === value}
+                disabled={!accounts.some((a) => matchesPaymentMethod(a, value))}
+                onClick={() => change("payment_method", value)}
+              >
+                {label}
+              </button>
+            ))}
+          </fieldset>
+          <input
+            type="hidden"
+            name="payment_method"
+            value={fields.payment_method}
+          />
+          <label className="ft-compose-select">
+            Cont
+            <select
+              name="account_id"
+              value={fields.account_id}
+              onChange={(e) => change("account_id", e.target.value)}
+              required
+            >
+              <option value="" disabled>
+                Alege contul
+              </option>
+              {accounts
+                .filter((a) => matchesPaymentMethod(a, fields.payment_method))
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} · {a.currency}
+                  </option>
+                ))}
+            </select>
+          </label>
+          {eligible.length > 8 ? (
+            <label className="ft-compose-select">
+              Categorie
+              <select
+                name="category_id"
+                required
+                value={fields.category_id}
+                onChange={(e) => change("category_id", e.target.value)}
+              >
+                <option value="" disabled>
+                  Alege categoria
+                </option>
+                {eligible.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <fieldset className="ft-compose-choice">
+              <legend>Categorie</legend>
+              <input
+                type="hidden"
+                name="category_id"
+                value={fields.category_id}
+              />
+              {eligible.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={fields.category_id === c.id}
+                  onClick={() => change("category_id", c.id)}
+                >
+                  {c.name}
+                </button>
+              ))}
+              {!eligible.length && (
+                <Link href="/settings">Adaugă o categorie în Setări</Link>
+              )}
+            </fieldset>
+          )}
+          <details
+            className="ft-compose-details"
+            open={detailsOpen}
+            onToggle={(e) => setDetailsOpen(e.currentTarget.open)}
+          >
+            <summary>Detalii · {fields.occurred_on}</summary>
+            <label>
+              Descriere (opțională)
+              <input
+                name="description"
+                maxLength={160}
+                value={fields.description}
+                onChange={(e) => change("description", e.target.value)}
+              />
+            </label>
+            <label>
+              Dată
+              <input
+                name="occurred_on"
+                type="date"
+                min="1900-01-01"
+                max="2100-12-31"
+                required
+                value={fields.occurred_on}
+                onChange={(e) => change("occurred_on", e.target.value)}
+              />
+            </label>
+          </details>
+        </fieldset>
+        {state.error && (
+          <p role="alert" className="form-error">
+            {state.error}
+          </p>
+        )}
+        {state.success && (
+          <p role="status" className="form-success">
+            {state.success}
+          </p>
+        )}
+        <Button
+          disabled={
+            pending ||
+            !fields.account_id ||
+            !fields.category_id ||
+            !fields.amount
+          }
+        >
+          {pending
+            ? "Se salvează…"
+            : kind === "expense"
+              ? "Salvează cheltuiala"
+              : "Salvează venitul"}
+        </Button>
+      </form>
+    );
   return (
     <form key={formVersion} action={action} className="form-grid">
       <p className="transaction-hint">

@@ -40,13 +40,29 @@ export function TransactionSwipe({ children }: { children: React.ReactNode }) {
           ?.click();
       }
     };
+    const tap = (e: Event) => {
+      if (
+        !(e.target instanceof Element) ||
+        !e.target.closest(
+          ".ft-ledger-copy, .ft-ledger-amount, .orbit-ledger-icon",
+        ) ||
+        window.getSelection()?.toString() ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      current
+        .querySelector<HTMLButtonElement>("button[aria-haspopup='dialog']")
+        ?.click();
+    };
     const cancel = () => {
       start = null;
     };
+    row.addEventListener("click", tap);
     row.addEventListener("touchstart", begin, { passive: true });
     row.addEventListener("touchend", end, { passive: true });
     row.addEventListener("touchcancel", cancel, { passive: true });
     return () => {
+      row.removeEventListener("click", tap);
       row.removeEventListener("touchstart", begin);
       row.removeEventListener("touchend", end);
       row.removeEventListener("touchcancel", cancel);

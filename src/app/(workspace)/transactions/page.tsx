@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto";
+import { DailyCompose, type ComposeKind } from "@/components/daily-compose";
+import { ledgerDate, ledgerDays } from "@/lib/ledger-days";
 import { TransactionSwipe } from "@/components/transaction-swipe";
 import { ListFilter, ArrowUpRight, ArrowDownLeft } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
@@ -34,7 +37,15 @@ export default async function TransactionPage({
     );
   const ledger = await getLedger();
   const params = await searchParams;
-  const initialKind = params.create === "income" ? "income" : "expense";
+  const repeat =
+    typeof params.repeat === "string"
+      ? ledger.transactions.find((t) => t.id === params.repeat)
+      : undefined;
+  const initialKind: ComposeKind =
+    repeat?.kind ??
+    (params.create === "income" || params.create === "transfer"
+      ? params.create
+      : "expense");
   const parsed = filterSchema.safeParse(params);
   const filters = parsed.success ? parsed.data : null;
   const names = new Map(ledger.categories.map((c) => [c.id, c.name]));
@@ -89,10 +100,20 @@ export default async function TransactionPage({
     ),
   );
   const rows = currencyRows.slice((pageIndex - 1) * 25, pageIndex * 25);
+  const groups = ledgerDays(
+    rows,
+    (row) => row.occurred_on,
+    sort.startsWith("date_"),
+  );
   function pageHref(page: number) {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(params))
-      if (typeof value === "string" && key !== "page" && key !== "create")
+      if (
+        typeof value === "string" &&
+        key !== "page" &&
+        key !== "create" &&
+        key !== "repeat"
+      )
         query.set(key, value);
     query.set("page", String(page));
     return "/transactions?" + query;
@@ -111,9 +132,9 @@ export default async function TransactionPage({
           <CardTitle>Adaugă o tranzacție</CardTitle>
         </CardHeader>
         <CardContent>
-          {!ledger.accounts.length || !ledger.categories.length ? (
+          {!ledger.accounts.length ? (
             <p role="alert">
-              Lipsesc contul sau categoriile. Creează-le în pagina Setări.
+              Nu ai conturi încă. Creează unul în pagina Setări.
             </p>
           ) : (
             <div className="entry-card-content">
@@ -121,24 +142,24 @@ export default async function TransactionPage({
                 Înregistrează încasările și plățile în moneda contului ales.
               </p>
               <Modal
-                key={String(params.create || "default")}
+                key={repeat?.id ?? String(params.create || "default")}
                 initialOpen={
-                  params.create === "income" || params.create === "expense"
+                  !!repeat ||
+                  params.create === "add" ||
+                  params.create === "income" ||
+                  params.create === "expense" ||
+                  params.create === "transfer"
                 }
                 trigger="Adaugă o tranzacție"
-                title={
-                  initialKind === "income"
-                    ? "Adaugă un venit"
-                    : "Adaugă o tranzacție"
-                }
-                description="Suma se reflectă în contul ales și în bugetul categoriei."
+                title="Adaugă în FinTrack"
+                sheet
               >
-                {" "}
-                <TransactionForm
-                  key={initialKind}
-                  initialKind={initialKind}
+                <DailyCompose
                   accounts={ledger.accounts}
                   categories={ledger.categories}
+                  initialKind={initialKind}
+                  requestId={randomUUID()}
+                  repeat={repeat}
                 />
               </Modal>
             </div>
@@ -240,76 +261,73 @@ export default async function TransactionPage({
               description="Încearcă alt interval sau elimină filtrele. Poți adăuga un venit sau o cheltuială din formularul de mai sus."
             />
           ) : (
-            <div className="table-scroll">
-              <table className="transactions-table">
-                <thead>
-                  <tr>
-                    <th>Tranzacție</th>
-                    <th>Categorie / cont</th>
-                    <th>Dată</th>
-                    <th className="text-right">Sumă</th>
-                    <th>Acțiuni</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((t) => (
-                    <tr
-                      key={t.id}
-                      className="ledger-item"
-                      data-transaction-swipe
-                    >
-                      <td>
-                        <div className="ledger-summary orbit-ledger-summary">
-                          <span
-                            className={`orbit-ledger-icon ${t.kind}`}
-                            aria-hidden="true"
-                          >
-                            {t.kind === "income" ? (
-                              <ArrowDownLeft size={17} />
-                            ) : (
-                              <ArrowUpRight size={17} />
-                            )}
-                          </span>
-                          <div>
-                            <h2>{t.description}</h2>
-                            <p>
-                              {t.kind === "income" ? "Venit" : "Cheltuială"} ·{" "}
-                              {paymentLabels[t.payment_method]}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <span className="category">
-                          {names.get(t.category_id)}
+            <div className="ft-ledger">
+              {groups.map(({ day, rows: entries }) => (
+                <section
+                  key={day}
+                  className="ft-ledger-group"
+                  aria-label={day ? ledgerDate(day) : "Rezultate sortate"}
+                >
+                  {day && (
+                    <h3 className="ft-ledger-date">
+                      <time dateTime={day}>{ledgerDate(day)}</time>
+                    </h3>
+                  )}
+                  <ul className="ft-ledger-list">
+                    {entries.map((t) => (
+                      <li
+                        key={t.id}
+                        className="ft-ledger-row"
+                        data-transaction-swipe
+                      >
+                        <span
+                          className={`orbit-ledger-icon ${t.kind}`}
+                          aria-hidden="true"
+                        >
+                          {t.kind === "income" ? (
+                            <ArrowDownLeft size={17} />
+                          ) : (
+                            <ArrowUpRight size={17} />
+                          )}
                         </span>
-                        <p className="table-meta">
-                          {accountNames.get(t.account_id)}
-                        </p>
-                      </td>
-                      <td>
-                        <time dateTime={t.occurred_on}>{t.occurred_on}</time>
-                      </td>
-                      <td className="amount">
-                        <FinancialAmount
-                          value={
-                            ((t.kind === "income" ? 1 : -1) * t.amount_minor) /
-                            100
-                          }
-                          currency={
-                            ledger.accounts.find((a) => a.id === t.account_id)
-                              ?.currency
-                          }
-                          signed
-                        />
-                      </td>
-                      <td>
+                        <div className="ft-ledger-copy">
+                          <h2>{t.description}</h2>
+                          <p>
+                            {[
+                              names.get(t.category_id),
+                              accountNames.get(t.account_id),
+                              !day && ledgerDate(t.occurred_on),
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
+                        </div>
+                        <div className="ft-ledger-amount">
+                          <FinancialAmount
+                            value={
+                              ((t.kind === "income" ? 1 : -1) *
+                                t.amount_minor) /
+                              100
+                            }
+                            currency={
+                              ledger.accounts.find((a) => a.id === t.account_id)
+                                ?.currency
+                            }
+                            signed
+                          />
+                        </div>
                         <TransactionSwipe>
                           <Modal
                             trigger="Editează tranzacția"
                             title="Editează tranzacția"
                             description={t.description}
+                            sheet
+                            iconTrigger
                           >
+                            <p className="ft-ledger-detail">
+                              {ledgerDate(t.occurred_on)} ·{" "}
+                              {paymentLabels[t.payment_method]}
+                            </p>
                             <TransactionForm
                               key={
                                 t.id +
@@ -321,14 +339,23 @@ export default async function TransactionPage({
                               categories={ledger.categories}
                               transaction={t}
                             />
+                            <div className="ft-ledger-secondary">
+                              <Link
+                                className="text-link"
+                                data-close-dialog
+                                href={`/transactions?repeat=${t.id}#transaction-form`}
+                              >
+                                Repetă tranzacția
+                              </Link>
+                              <DeleteTransaction id={t.id} />
+                            </div>
                           </Modal>
-                          <DeleteTransaction id={t.id} />
                         </TransactionSwipe>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
             </div>
           )}
           <div className="pagination">

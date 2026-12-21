@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, type Locator } from "@playwright/test";
 const today = () =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Chisinau",
@@ -10,6 +10,36 @@ const card = (page: Page, title: string) =>
   page
     .locator("[data-slot=card]")
     .filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+const activeComposer = (page: Page) =>
+  page.getByRole("dialog", { name: "Adaugă în FinTrack" });
+const kindTab = (form: Locator, kind: "income" | "expense" | "transfer") =>
+  form.getByRole("button", {
+    name: { income: "Venit", expense: "Cheltuială", transfer: "Transfer" }[
+      kind
+    ],
+    exact: true,
+  });
+async function pickCategory(form: Locator, label: string) {
+  const dropdown = form.getByRole("combobox", {
+    name: "Categorie",
+    exact: true,
+  });
+  if (await dropdown.count()) await dropdown.selectOption({ label });
+  else await form.getByRole("button", { name: label, exact: true }).click();
+}
+async function draftNote(form: Locator, value: string) {
+  const note = form
+    .locator(".ft-compose-form:visible")
+    .getByLabel("Descriere (opțională)", { exact: true });
+  if (!(await note.isVisible()))
+    await form
+      .getByText(/^Detalii ·/)
+      .filter({ visible: true })
+      .click();
+  await note.fill(value);
+}
+const saveEntry = (form: Locator) =>
+  form.getByRole("button", { name: /^Salvează (cheltuiala|venitul)$/ });
 async function login(page: Page, email: string) {
   await page.goto("/auth/login");
   await page.getByLabel("Email", { exact: true }).fill(email);
@@ -50,25 +80,24 @@ test("connected UI: accounts, categories, transactions, budgets, investments, go
     date: string,
   ) {
     await page.goto("/transactions");
-    const f = card(page, "Adaugă o tranzacție");
-    await f
+    await page
       .getByRole("button", { name: "Adaugă o tranzacție", exact: true })
       .click();
-    await f.getByLabel("Descriere", { exact: true }).fill(description);
-    await f
-      .getByRole("combobox", { name: "Tip", exact: true })
-      .selectOption(type);
-    await f.getByLabel("Sumă (MDL)").fill(amount);
+    const f = activeComposer(page);
+    await kindTab(f, type).click();
+    await draftNote(f, description);
+    await f.getByLabel("Sumă (MDL)").filter({ visible: true }).fill(amount);
     await f
       .getByRole("combobox", { name: "Cont", exact: true })
       .selectOption({ label: "Numerar test · MDL" });
+    await pickCategory(f, type === "income" ? "Salariu" : "Educație test");
     await f
-      .getByRole("combobox", { name: "Categorie", exact: true })
-      .selectOption({ label: type === "income" ? "Salariu" : "Educație test" });
-    await f.getByLabel("Dată", { exact: true }).fill(date);
-    await f
-      .getByRole("button", { name: "Adaugă tranzacția", exact: true })
-      .click();
+      .getByLabel("Dată", { exact: true })
+      .filter({ visible: true })
+      .fill(date);
+    await saveEntry(f).click();
+    await expect(f.getByRole("status")).toContainText("adăugată");
+    await page.keyboard.press("Escape");
     await expect(
       page.getByRole("heading", { name: description, exact: true }),
     ).toBeVisible();
@@ -254,7 +283,7 @@ test("iPhone quick expense uses a personal profile, records cash/card, retries i
   ).toHaveCount(1);
   await expect(
     page
-      .locator(".ledger-item")
+      .locator(".ft-ledger-row")
       .filter({ has: page.getByRole("heading", { name: "Cafea rapidă Cash" }) })
       .getByText(/Cash/)
       .first(),
@@ -499,7 +528,7 @@ test("native iPhone shortcut pairs once, saves without browser cookies, retries 
       exact: true,
     }),
   ).toHaveCount(1);
-  const cash = page.locator(".ledger-item").filter({
+  const cash = page.locator(".ft-ledger-row").filter({
     has: page.getByRole("heading", {
       name: "Cheltuială Shortcut Cash",
       exact: true,
@@ -680,43 +709,30 @@ test("dashboard exposes income and every feature; opening balance stays distinct
   ])
     await expect(nav.locator(`a[href="${href}"]`)).toBeVisible();
   await expect(nav.locator('a[href="/investments"]')).toHaveCount(0);
-  await page.getByRole("link", { name: "Adaugă venit", exact: true }).click();
-  await expect(page).toHaveURL(/create=income#transaction-form/);
-  let form = card(page, "Adaugă o tranzacție");
-  await expect(
-    form.getByRole("combobox", { name: "Tip", exact: true }),
-  ).toHaveValue("income");
-  await expect(
-    form
-      .getByRole("combobox", { name: "Categorie", exact: true })
-      .locator("option"),
-  ).toContainText(["Selectează categoria", "Alte venituri", "Salariu"]);
-  await form.getByLabel("Descriere", { exact: true }).fill("Salariu din panou");
-  await form.getByLabel("Sumă (MDL)").fill("2500");
-  await form
-    .getByRole("combobox", { name: "Categorie", exact: true })
-    .selectOption({ label: "Salariu" });
-  await form
-    .getByRole("button", { name: "Adaugă tranzacția", exact: true })
+  await page
+    .getByRole("navigation", { name: "Acțiuni rapide pe panou" })
+    .getByRole("link", { name: "Adaugă în FinTrack", exact: true })
     .click();
-  await expect(
-    page.getByRole("heading", { name: "Salariu din panou", exact: true }),
-  ).toBeVisible();
-  await expect(form.getByLabel("Descriere", { exact: true })).toHaveValue("");
-  await expect(
-    form.getByRole("combobox", { name: "Tip", exact: true }),
-  ).toHaveValue("income");
-  await form.getByLabel("Descriere", { exact: true }).fill("Al doilea venit");
-  await form.getByLabel("Sumă (MDL)").fill("500");
-  await form
-    .getByRole("combobox", { name: "Categorie", exact: true })
-    .selectOption({ label: "Alte venituri" });
-  await form
-    .getByRole("button", { name: "Adaugă tranzacția", exact: true })
-    .click();
-  await expect(
-    page.getByRole("heading", { name: "Al doilea venit", exact: true }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(/create=add#transaction-form/);
+  let form = activeComposer(page);
+  await kindTab(form, "income").click();
+  for (const [description, amount, category] of [
+    ["Salariu din panou", "2500", "Salariu"],
+    ["Al doilea venit", "500", "Alte venituri"],
+  ]) {
+    await draftNote(form, description);
+    await form.getByLabel("Sumă (MDL)").filter({ visible: true }).fill(amount);
+    await pickCategory(form, category);
+    await saveEntry(form).click();
+    await expect(form.getByRole("status")).toContainText("adăugată");
+    await expect(
+      form.getByLabel("Descriere (opțională)").filter({ visible: true }),
+    ).toHaveValue("");
+    await expect(kindTab(form, "income")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  }
   await page.goto("/");
   await expect(incomeStat.locator("dd")).toHaveText("3.000 MDL");
   await expect(balanceStat.locator(".stat-value")).toHaveText("13.000 MDL");
@@ -726,37 +742,28 @@ test("dashboard exposes income and every feature; opening balance stays distinct
     }),
   ).toHaveCount(0);
   await page
-    .getByRole("link", { name: "Adaugă cheltuială", exact: true })
+    .getByRole("navigation", { name: "Acțiuni rapide pe panou" })
+    .getByRole("link", { name: "Adaugă în FinTrack", exact: true })
     .click();
-  form = card(page, "Adaugă o tranzacție");
-  await expect(
-    form.getByRole("combobox", { name: "Tip", exact: true }),
-  ).toHaveValue("expense");
-  await expect(
-    form
-      .getByRole("combobox", { name: "Categorie", exact: true })
-      .locator("option"),
-  ).not.toContainText(["Salariu"]);
-  await form
-    .getByLabel("Descriere", { exact: true })
-    .fill("Plată invalidă păstrată");
-  await form.getByLabel("Sumă (MDL)").fill("0");
-  await form
-    .getByRole("combobox", { name: "Categorie", exact: true })
-    .selectOption({ label: "Alimente" });
-  await form
-    .getByRole("button", { name: "Adaugă tranzacția", exact: true })
-    .click();
-  await expect(form.locator(".form-error[role=alert]")).toContainText(
-    "mai mare decât zero",
+  form = activeComposer(page);
+  await expect(kindTab(form, "expense")).toHaveAttribute(
+    "aria-pressed",
+    "true",
   );
-  await expect(form.getByLabel("Descriere", { exact: true })).toHaveValue(
-    "Plată invalidă păstrată",
-  );
-  await expect(form.getByLabel("Sumă (MDL)")).toHaveValue("0");
   await expect(
-    form.getByRole("combobox", { name: "Tip", exact: true }),
-  ).toHaveValue("expense");
+    form.getByRole("button", { name: "Salariu", exact: true }),
+  ).toHaveCount(0);
+  await draftNote(form, "Plată invalidă păstrată");
+  await form.getByLabel("Sumă (MDL)").filter({ visible: true }).fill("0");
+  await pickCategory(form, "Alimente");
+  await saveEntry(form).click();
+  await expect(form.getByRole("alert")).toContainText("mai mare decât zero");
+  await expect(
+    form.getByLabel("Descriere (opțională)").filter({ visible: true }),
+  ).toHaveValue("Plată invalidă păstrată");
+  await expect(
+    form.getByLabel("Sumă (MDL)").filter({ visible: true }),
+  ).toHaveValue("0");
   await page.goto("/");
   await expect(
     page.getByRole("heading", { name: "Finanțele tale", exact: true }),
@@ -768,7 +775,9 @@ test("dashboard exposes income and every feature; opening balance stays distinct
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
-    page.getByRole("link", { name: "Adaugă venit", exact: true }),
+    page
+      .getByRole("navigation", { name: "Acțiuni rapide pe panou" })
+      .getByRole("link", { name: "Adaugă în FinTrack", exact: true }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -1014,24 +1023,25 @@ test("EUR accounts keep separate totals and receivables settle into history", as
   await account.getByRole("button", { name: "Adaugă înregistrarea" }).click();
   await expect(card(page, "Economii euro")).toContainText("500 EUR");
   await page.goto("/transactions");
-  const entry = card(page, "Adaugă o tranzacție");
-  await entry
+  await page
     .getByRole("button", { name: "Adaugă o tranzacție", exact: true })
     .click();
-  await entry.getByLabel("Descriere", { exact: true }).fill("Salariu în euro");
-  await entry
-    .getByRole("combobox", { name: "Tip", exact: true })
-    .selectOption("income");
+  const entry = activeComposer(page);
+  await kindTab(entry, "income").click();
+  await draftNote(entry, "Salariu în euro");
   await entry
     .getByRole("combobox", { name: "Cont", exact: true })
     .selectOption({ label: "Economii euro · EUR" });
-  await entry.getByLabel("Sumă (EUR)", { exact: true }).fill("120");
   await entry
-    .getByRole("combobox", { name: "Categorie", exact: true })
-    .selectOption({ label: "Salariu" });
-  await entry.getByRole("button", { name: "Adaugă tranzacția" }).click();
+    .getByLabel("Sumă (EUR)", { exact: true })
+    .filter({ visible: true })
+    .fill("120");
+  await pickCategory(entry, "Salariu");
+  await saveEntry(entry).click();
+  await expect(entry.getByRole("status")).toContainText("adăugată");
+  await page.keyboard.press("Escape");
   await expect(
-    page.locator(".ledger-item").filter({ hasText: "Salariu în euro" }),
+    page.locator(".ft-ledger-row").filter({ hasText: "Salariu în euro" }),
   ).toContainText("120 EUR");
   await page.goto("/");
   await page
@@ -1050,7 +1060,10 @@ test("EUR accounts keep separate totals and receivables settle into history", as
   const form = card(page, "Adaugă o datorie");
   await form.getByLabel("Cine îți datorează bani?").fill("Ion · test");
   await form.getByLabel("Moneda datoriei").selectOption("EUR");
-  await form.getByLabel("Sumă (EUR)", { exact: true }).fill("75,50");
+  await form
+    .getByLabel("Sumă (EUR)", { exact: true })
+    .filter({ visible: true })
+    .fill("75,50");
   await form.getByLabel("Detalii (opțional)").fill("Împrumut personal");
   await form.getByRole("button", { name: "Adaugă datoria" }).click();
   let debt = card(page, "Ion · test");
@@ -1141,19 +1154,15 @@ test("automatic budgets allocate salaries, carry balances, reserve investments a
     category: string,
   ) {
     await page.goto("/transactions");
-    const form = card(page, "Adaugă o tranzacție");
-    await form
+    await page
       .getByRole("button", { name: "Adaugă o tranzacție", exact: true })
       .click();
-    await form.getByLabel("Descriere", { exact: true }).fill(description);
-    await form
-      .getByRole("combobox", { name: "Tip", exact: true })
-      .selectOption(kind);
-    await form.getByLabel("Sumă (MDL)").fill(amount);
-    await form
-      .getByRole("combobox", { name: "Categorie", exact: true })
-      .selectOption({ label: category });
-    await form.getByRole("button", { name: "Adaugă tranzacția" }).click();
+    const form = activeComposer(page);
+    await kindTab(form, kind).click();
+    await draftNote(form, description);
+    await form.getByLabel("Sumă (MDL)").filter({ visible: true }).fill(amount);
+    await pickCategory(form, category);
+    await saveEntry(form).click();
     await expect(form.getByRole("status")).toContainText("adăugată");
   }
   await entry("income", "Salariu auto", "10000", "Salariu");
@@ -1510,26 +1519,31 @@ test("Cash/Card wallets and opening debt repayment keep real balances separate",
     ["card", "40"],
   ]) {
     await page.goto("/transactions");
-    const form = card(page, "Adaugă o tranzacție");
-    await form
+    await page
       .getByRole("button", { name: "Adaugă o tranzacție", exact: true })
       .click();
-    await form.getByLabel("Descriere", { exact: true }).fill("Plată " + method);
-    await form.locator('[name="payment_method"]').selectOption("cash");
+    const form = activeComposer(page);
+    await draftNote(form, "Plată " + method);
+    await form.getByRole("button", { name: "Numerar", exact: true }).click();
     await form
       .locator('[name="account_id"]')
       .selectOption({ label: "Cash separat · MDL" });
-    await form.locator('[name="payment_method"]').selectOption(method);
-    await expect(form.locator('[name="account_id"] option:checked')).toHaveText(
-      (method === "cash" ? "Cash" : "Card") + " separat · MDL",
-    );
-    await form.getByLabel("Sumă (MDL)").fill(amount);
     await form
-      .locator('[name="category_id"]')
-      .selectOption({ label: "Alimente" });
-    await form
-      .getByRole("button", { name: "Adaugă tranzacția", exact: true })
+      .getByRole("button", {
+        name: method === "cash" ? "Numerar" : "Card",
+        exact: true,
+      })
       .click();
+    await expect(
+      form
+        .getByRole("combobox", { name: "Cont", exact: true })
+        .locator("option:checked"),
+    ).toHaveText((method === "cash" ? "Cash" : "Card") + " separat · MDL");
+    await form.getByLabel("Sumă (MDL)").filter({ visible: true }).fill(amount);
+    await pickCategory(form, "Alimente");
+    await saveEntry(form).click();
+    await expect(form.getByRole("status")).toContainText("adăugată");
+    await page.keyboard.press("Escape");
     await expect(
       page.getByRole("heading", { name: "Plată " + method, exact: true }),
     ).toBeVisible();
@@ -1675,4 +1689,79 @@ test("widget pairing reads only real MDL budgets and revocation removes access",
   await expect(device).toHaveCount(0);
   expect((await api.get("/api/widget/budgets")).status()).toBe(401);
   await api.dispose();
+});
+
+test("daily composer groups history, supports repeat without saving, and keeps mobile controls usable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await login(page, "daily-compose@fintrack.invalid");
+  await page.goto("/settings");
+  const account = card(page, "Adaugă un cont");
+  await account.getByLabel("Numele contului").fill("Numerar demo");
+  await account.getByLabel("Sold inițial (în moneda contului)").fill("200");
+  await account.getByRole("button", { name: "Adaugă înregistrarea" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Numerar demo", exact: true }),
+  ).toBeVisible();
+  await page.goto("/");
+  await page
+    .getByRole("link", { name: "Adaugă în FinTrack", exact: true })
+    .first()
+    .click();
+  const form = activeComposer(page);
+  await expect(form).toBeVisible();
+  await expect(
+    form.getByText(/^Detalii ·/).filter({ visible: true }),
+  ).toBeVisible();
+  await form.getByLabel("Sumă (MDL)").filter({ visible: true }).fill("45,25");
+  await pickCategory(form, "Alimente");
+  await kindTab(form, "transfer").click();
+  await expect(kindTab(form, "transfer")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await kindTab(form, "expense").click();
+  await expect(
+    form.getByLabel("Sumă (MDL)").filter({ visible: true }),
+  ).toHaveValue("45,25");
+  expect(
+    await form.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+  ).toBe(true);
+  await page.screenshot({ path: "artifacts/fintrack-adaugare.png" });
+  await saveEntry(form).click();
+  await expect(form.getByRole("status")).toContainText("adăugată");
+  await kindTab(form, "transfer").click();
+  await form
+    .getByRole("combobox", { name: "Din contul", exact: true })
+    .selectOption({ label: "Numerar demo · MDL" });
+  await form
+    .getByRole("combobox", { name: "În contul", exact: true })
+    .selectOption({ label: "Cont personal · MDL" });
+  await form.getByLabel("Sumă transferată (MDL)").fill("20");
+  await form.getByRole("button", { name: "Înregistrează transferul" }).click();
+  await expect(form.getByRole("status")).toContainText(/transfer/i);
+  await page.keyboard.press("Escape");
+
+  const row = page.locator(".ft-ledger-row").filter({
+    has: page.getByRole("heading", { name: "Alimente", exact: true }),
+  });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("45,25");
+  await expect(page.locator(".ft-ledger-date time")).toHaveAttribute(
+    "datetime",
+    today(),
+  );
+  await row.getByRole("button", { name: "Editează tranzacția" }).click();
+  await page.getByRole("link", { name: "Repetă tranzacția" }).click();
+  await expect(
+    form.getByLabel("Sumă (MDL)").filter({ visible: true }),
+  ).toHaveValue("45.25");
+  await expect(
+    form.getByRole("button", { name: "Alimente", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(row).toHaveCount(1);
+  await expect(page.locator(".transactions-table")).toHaveCount(0);
+  await page.screenshot({ path: "artifacts/fintrack-istoric.png" });
 });

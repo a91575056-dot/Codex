@@ -1,10 +1,4 @@
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  ArrowLeftRight,
-  Landmark,
-  Plus,
-} from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Landmark, Plus } from "lucide-react";
 import Link from "next/link";
 import { OrbitBalance } from "./orbit-balance";
 import { money } from "@/lib/finance";
@@ -50,28 +44,13 @@ export function DashboardOverview({
             <>
               <Link
                 className="ft-orbit-action-primary"
-                aria-label="Adaugă cheltuială"
-                href="/transactions?create=expense#transaction-form"
+                aria-label="Adaugă în FinTrack"
+                href="/transactions?create=add#transaction-form"
               >
                 <span>
                   <Plus aria-hidden="true" />
                 </span>
-                Cheltuială
-              </Link>
-              <Link
-                aria-label="Adaugă venit"
-                href="/transactions?create=income#transaction-form"
-              >
-                <span>
-                  <ArrowDownLeft aria-hidden="true" />
-                </span>
-                Venit
-              </Link>
-              <Link href="/transfers">
-                <span>
-                  <ArrowLeftRight aria-hidden="true" />
-                </span>
-                Transferuri
+                Adaugă
               </Link>
             </>
           )}

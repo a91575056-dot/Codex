@@ -639,3 +639,241 @@
   gap: 10px;
   padding-block: 5px;
 }
+
+/* FinTrack daily entry and date-led activity */
+.dialog.ft-sheet {
+  width: min(100% - 2rem, 31rem);
+  max-height: min(88dvh, 52rem);
+  border-radius: 1.65rem;
+}
+.ft-sheet .dialog-head {
+  align-items: center;
+}
+.ft-compose {
+  display: grid;
+  gap: 1rem;
+}
+.ft-compose-types {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.28rem;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border-radius: 1rem;
+}
+.ft-compose-types button,
+.ft-compose-choice button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  padding: 0.35rem 0.45rem;
+  cursor: pointer;
+}
+.ft-compose-types button[aria-pressed="true"],
+.ft-compose-choice button[aria-pressed="true"] {
+  background: color-mix(in srgb, #527cf9 28%, transparent);
+  border-color: color-mix(in srgb, #527cf9 65%, transparent);
+}
+.ft-compose-types svg {
+  flex: 0 0 auto;
+}
+.ft-compose-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.ft-compose-choice legend {
+  margin-bottom: 0.5rem;
+  font-weight: 650;
+}
+.ft-compose-choice button {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  padding-inline: 0.8rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ft-compose-choice button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.ft-compose-fields,
+.ft-compose-form {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+.ft-compose-fields {
+  padding: 0;
+  border: 0;
+}
+.ft-compose-amount {
+  display: grid;
+  text-align: center;
+  justify-items: stretch;
+  padding: 0.8rem 1rem;
+  border-radius: 1.1rem;
+  background: color-mix(in srgb, #527cf9 12%, transparent);
+  font-weight: 650;
+}
+.ft-compose .ft-compose-amount input,
+.ft-compose-transfer input[name="amount"] {
+  text-align: center;
+  font-size: clamp(2rem, 9vw, 3rem);
+  font-weight: 730;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  padding-block: 0.15rem;
+  height: auto;
+  background: transparent;
+  min-width: 0;
+}
+.ft-compose label {
+  margin: 0;
+}
+.ft-compose label :is(input, select) {
+  font-size: 16px;
+  max-width: 100%;
+}
+.ft-compose .ft-compose-amount input {
+  font-size: clamp(2rem, 9vw, 3rem);
+}
+.ft-compose-details {
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  padding-top: 0.45rem;
+}
+.ft-compose-details summary {
+  cursor: pointer;
+  padding: 0.55rem 0;
+  font-weight: 650;
+}
+.ft-compose-details label + label {
+  margin-top: 0.5rem;
+}
+.ft-compose-transfer > fieldset .form-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ft-compose-transfer > fieldset .form-columns > label:last-child {
+  grid-column: 1 / -1;
+}
+.ft-compose-form > button,
+.ft-compose-transfer > button {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 0.85rem;
+}
+.ft-ledger {
+  display: grid;
+  gap: 1rem;
+}
+.ft-ledger-date {
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--text-secondary);
+  margin: 0 0 0.42rem;
+}
+.ft-ledger-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ft-ledger-row {
+  display: grid;
+  gap: 0.55rem;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  min-width: 0;
+  padding: 0.58rem 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+.ft-ledger-row[data-transaction-swipe]
+  :is(.ft-ledger-copy, .ft-ledger-amount, .orbit-ledger-icon) {
+  cursor: pointer;
+}
+.ft-ledger-row:last-child {
+  border-bottom: 0;
+}
+.ft-ledger-readonly {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.ft-ledger-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ft-ledger-copy h2,
+.ft-ledger-copy strong {
+  font-size: 0.96rem;
+  line-height: 1.18;
+  margin: 0;
+  font-weight: 680;
+}
+.ft-ledger-copy p,
+.ft-ledger-detail {
+  font-size: 0.8rem;
+  margin: 0.26rem 0 0;
+  color: var(--text-secondary);
+}
+.ft-ledger-amount {
+  text-align: end;
+  font-size: clamp(0.8rem, 3.3vw, 0.98rem);
+  max-width: 35vw;
+  overflow-wrap: anywhere;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+}
+.ft-ledger-row .row-actions {
+  display: block;
+}
+.ft-ledger-row .ft-ledger-open {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.3rem;
+  border-radius: 0.8rem;
+}
+.ft-ledger-secondary {
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  align-items: center;
+  justify-content: space-between;
+}
+@media (max-width: 600px) {
+  .dialog.ft-sheet {
+    width: 100%;
+    max-width: 100%;
+    max-height: 88dvh;
+    margin: auto 0 0;
+    border-radius: 1.4rem 1.4rem 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .ft-sheet .dialog-body {
+    padding-bottom: 1.15rem;
+  }
+}
+@media (max-width: 360px) {
+  .ft-compose-types svg {
+    display: none;
+  }
+  .ft-ledger-row {
+    gap: 0.35rem;
+  }
+  .ft-ledger-row .orbit-ledger-icon {
+    width: 30px;
+    height: 30px;
+  }
+}

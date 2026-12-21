@@ -9,6 +9,8 @@ export function Modal({
   children,
   danger = false,
   initialOpen = false,
+  sheet = false,
+  iconTrigger = false,
 }: {
   trigger: string;
   title: string;
@@ -16,6 +18,8 @@ export function Modal({
   children: React.ReactNode;
   danger?: boolean;
   initialOpen?: boolean;
+  sheet?: boolean;
+  iconTrigger?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -29,19 +33,27 @@ export function Modal({
         ref={triggerRef}
         type="button"
         variant="outline"
-        className={danger ? "negative" : ""}
+        className={iconTrigger ? "ft-ledger-open" : danger ? "negative" : ""}
         aria-haspopup="dialog"
+        aria-label={iconTrigger ? trigger : undefined}
         onClick={() => dialog.current?.showModal()}
       >
-        {trigger}
+        {iconTrigger ? <span aria-hidden="true">›</span> : trigger}
       </Button>
       <dialog
         ref={dialog}
-        className="dialog"
+        className={sheet ? "dialog ft-sheet" : "dialog"}
         aria-labelledby={id}
         aria-describedby={description ? id + "-description" : undefined}
         onClose={() => triggerRef.current?.focus()}
         onClick={(e) => {
+          if (
+            e.target instanceof Element &&
+            e.target.closest("[data-close-dialog]")
+          ) {
+            dialog.current?.close();
+            return;
+          }
           if (e.target === dialog.current) {
             const bounds = dialog.current.getBoundingClientRect();
             if (

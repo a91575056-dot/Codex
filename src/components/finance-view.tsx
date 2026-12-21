@@ -1,3 +1,4 @@
+import { ledgerDate, ledgerDays } from "@/lib/ledger-days";
 import { DashboardOverview } from "./dashboard-overview";
 import { paymentLabels } from "@/lib/payment";
 import Link from "next/link";
@@ -243,51 +244,54 @@ export function Transactions({
         )}
       </CardHeader>
       <CardContent>
-        <div className="table-scroll">
-          <table className="recent-transactions-table">
-            <thead>
-              <tr>
-                <th>Tranzacție</th>
-                <th>Categorie</th>
-                <th>Dată</th>
-                <th>Plată</th>
-                <th className="text-right">Sumă</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.transactions.map((t) => (
-                <tr key={t.id}>
-                  <td>
-                    <div className="transaction">
-                      <span className={t.amount > 0 ? "income" : ""}>
+        {!data.transactions.length && (
+          <p className="text-muted-foreground">Nicio tranzacție încă.</p>
+        )}
+        <div className="ft-ledger">
+          {ledgerDays(data.transactions, (t) => t.date).map(
+            ({ day, rows }, index) => (
+              <section
+                className="ft-ledger-group"
+                key={day + index}
+                aria-label={ledgerDate(day)}
+              >
+                <h3 className="ft-ledger-date">
+                  <time dateTime={day}>{ledgerDate(day)}</time>
+                </h3>
+                <ul className="ft-ledger-list">
+                  {rows.map((t) => (
+                    <li key={t.id} className="ft-ledger-row ft-ledger-readonly">
+                      <span
+                        className={`orbit-ledger-icon ${t.amount > 0 ? "income" : "expense"}`}
+                        aria-hidden="true"
+                      >
                         {t.amount > 0 ? (
-                          <ArrowDownLeft size={15} />
+                          <ArrowDownLeft size={17} />
                         ) : (
-                          <ArrowUpRight size={15} />
+                          <ArrowUpRight size={17} />
                         )}
                       </span>
-                      <strong>{t.name}</strong>
-                    </div>
-                  </td>
-                  <td>
-                    <span className="category">{t.category}</span>
-                  </td>
-                  <td>
-                    {new Intl.DateTimeFormat("ro-RO", {
-                      day: "numeric",
-                      month: "short",
-                      timeZone: "UTC",
-                    }).format(new Date(t.date))}
-                  </td>
-                  <td>{paymentLabels[t.paymentMethod || "unspecified"]}</td>
-                  <td className={`amount ${t.amount > 0 ? "positive" : ""}`}>
-                    {t.amount > 0 ? "+" : ""}
-                    {money(t.amount, t.currency)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                      <div className="ft-ledger-copy">
+                        <strong>{t.name}</strong>
+                        <p>
+                          {t.category}
+                          {t.paymentMethod && t.paymentMethod !== "unspecified"
+                            ? ` · ${paymentLabels[t.paymentMethod]}`
+                            : ""}
+                        </p>
+                      </div>
+                      <span
+                        className={`ft-ledger-amount ${t.amount > 0 ? "positive" : ""}`}
+                      >
+                        {t.amount > 0 ? "+" : ""}
+                        {money(t.amount, t.currency)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ),
+          )}
         </div>
       </CardContent>
     </Card>

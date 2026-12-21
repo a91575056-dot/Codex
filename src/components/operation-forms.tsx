@@ -88,16 +88,22 @@ export function TransferForm({
   accounts,
   requestId,
   transfer,
+  compact = false,
 }: {
   accounts: AccountRow[];
   requestId: string;
   transfer?: Transfer;
+  compact?: boolean;
 }) {
   const [id, setId] = useState(requestId),
     [version, setVersion] = useState(0);
   const [fields, setFields] = useState({
     from_account_id: transfer?.from_account_id || accounts[0]?.id || "",
-    to_account_id: transfer?.to_account_id || accounts[1]?.id || "",
+    to_account_id:
+      transfer?.to_account_id ||
+      accounts.find((a, i) => i > 0 && a.currency === accounts[0]?.currency)
+        ?.id ||
+      "",
     amount: transfer ? (transfer.amount_minor / 100).toFixed(2) : "",
     description: transfer?.description || "",
     occurred_on: transfer?.occurred_on || todayISO(),
@@ -121,7 +127,11 @@ export function TransferForm({
     label: a.name + " · " + a.currency,
   }));
   return (
-    <form key={version} action={action} className="form-grid">
+    <form
+      key={version}
+      action={action}
+      className={compact ? "form-grid ft-compose-transfer" : "form-grid"}
+    >
       <input type="hidden" name="id" value={transfer?.id || ""} />
       <input type="hidden" name="request_id" value={id} />
       <fieldset disabled={pending} className="transaction-fields form-grid">
@@ -155,23 +165,50 @@ export function TransferForm({
             value={fields.amount}
             onChange={(v) => change("amount", v)}
           />
-          <Field
-            name="occurred_on"
-            label="Data transferului"
-            value={fields.occurred_on}
-            onChange={(v) => change("occurred_on", v)}
-            type="date"
-          />
+          {!compact && (
+            <Field
+              name="occurred_on"
+              label="Data transferului"
+              value={fields.occurred_on}
+              onChange={(v) => change("occurred_on", v)}
+              type="date"
+            />
+          )}
         </div>
-        <Field
-          name="description"
-          label="Notă (opțional)"
-          value={fields.description}
-          onChange={(v) => change("description", v)}
-        />
+        {compact ? (
+          <details className="ft-compose-details">
+            <summary>Detalii · {fields.occurred_on}</summary>
+            <Field
+              name="occurred_on"
+              label="Data transferului"
+              value={fields.occurred_on}
+              onChange={(v) => change("occurred_on", v)}
+              type="date"
+            />
+            <Field
+              name="description"
+              label="Notă (opțional)"
+              value={fields.description}
+              onChange={(v) => change("description", v)}
+            />
+          </details>
+        ) : (
+          <Field
+            name="description"
+            label="Notă (opțional)"
+            value={fields.description}
+            onChange={(v) => change("description", v)}
+          />
+        )}
       </fieldset>
       <Messages state={state} />
-      <Button disabled={pending || accounts.length < 2}>
+      <Button
+        disabled={
+          pending ||
+          accounts.length < 2 ||
+          (compact && (!fields.to_account_id || !fields.amount))
+        }
+      >
         {pending
           ? "Se salvează…"
           : transfer

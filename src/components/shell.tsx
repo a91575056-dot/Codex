@@ -159,9 +159,11 @@ export function Shell({
         <div className="mobile-bar-actions">
           <Link
             className="orbit-mobile-capture"
-            href={demo ? transactions : "/quick-expense"}
+            href={
+              demo ? transactions : "/transactions?create=add#transaction-form"
+            }
             aria-label={
-              demo ? "Vezi tranzacțiile demonstrative" : "Cheltuială rapidă"
+              demo ? "Vezi tranzacțiile demonstrative" : "Adaugă în FinTrack"
             }
           >
             <PlusCircle size={22} />

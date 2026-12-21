@@ -17,6 +17,10 @@ for (const name of (await readdir("supabase/migrations"))
   .sort())
   await db.exec(await readFile("supabase/migrations/" + name, "utf8"));
 const users = [
+  {
+    id: "00000000-0000-4000-8000-000000000010",
+    email: "daily-compose@fintrack.invalid",
+  },
   { id: "00000000-0000-4000-8000-000000000009", email: "i@fintrack.invalid" },
   { id: "00000000-0000-4000-8000-000000000008", email: "h@fintrack.invalid" },
   { id: "00000000-0000-4000-8000-000000000007", email: "g@fintrack.invalid" },
