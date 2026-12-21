@@ -1,9 +1,9 @@
+import { SectionLinks } from "@/components/section-links";
 import { ThemeControl, CurrencyPreference } from "@/components/theme-control";
 import { getEnvelopes } from "@/lib/supabase/envelope-repository";
 import { EnvelopeConfig, StartEnvelopes } from "@/components/envelope-forms";
 import { ProfileNameForm } from "@/components/profile-name-form";
 import { profileName } from "@/lib/auth/validation";
-import Link from "next/link";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { getLedger } from "@/lib/supabase/repository";
 import { accountBalance } from "@/lib/operations";
@@ -37,21 +37,29 @@ export default async function SettingsPage() {
           Înregistrările nu conectează conturi bancare reale.
         </p>
       </div>
-      <p className="mb-6">
-        <Link className="text-link" href="/install">
-          Instalează FinTrack pe iPhone
-        </Link>
-      </p>
-      <p className="mb-6">
-        <Link className="text-link" href="/iphone">
-          iPhone: cheltuieli fără browser și telefoane conectate
-        </Link>
-      </p>
-      <p className="mb-6">
-        <Link className="text-link" href="/auth/update-password">
-          Schimbă parola contului
-        </Link>
-      </p>
+      <SectionLinks
+        label="Dispozitive și securitate"
+        links={[
+          {
+            href: "/install",
+            title: "Instalează FinTrack pe iPhone",
+            caption: "Adaugă aplicația pe ecranul principal",
+            icon: "device",
+          },
+          {
+            href: "/iphone",
+            title: "iPhone: cheltuieli fără browser și telefoane conectate",
+            caption: "Scurtături și widget",
+            icon: "device",
+          },
+          {
+            href: "/auth/update-password",
+            title: "Schimbă parola contului",
+            caption: "Securitate",
+            icon: "security",
+          },
+        ]}
+      />
       <Card id="profile-settings" className="mb-6">
         <CardHeader>
           <CardTitle>Profilul tău</CardTitle>

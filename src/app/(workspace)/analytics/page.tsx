@@ -1,3 +1,4 @@
+import { SectionLinks } from "@/components/section-links";
 import { ExpenseChart, SavingsChart } from "@/components/deferred-charts";
 import { ChartCard } from "@/components/financial-ui";
 import { transactionsInCurrency } from "@/lib/currency";
@@ -27,7 +28,7 @@ export default async function AnalyticsPage() {
         title="Analize"
         description="Indicatori în MDL, calculați până astăzi. Conturile EUR sunt separate; raportul în EUR este disponibil în Rapoarte."
       />
-      <ConnectedStats data={data} />
+
       <div className="dashboard-charts">
         <Charts data={data} only="cash" demo={false} />
         <ChartCard
@@ -43,6 +44,26 @@ export default async function AnalyticsPage() {
       >
         <SavingsChart data={data.cashFlow} />
       </ChartCard>
+      <div className="mt-6">
+        <ConnectedStats data={data} />
+      </div>
+      <SectionLinks
+        label="Mai multe detalii financiare"
+        links={[
+          {
+            href: "/reports",
+            title: "Rapoarte",
+            caption: "Alege perioada și exportă",
+            icon: "reports",
+          },
+          {
+            href: "/budgets",
+            title: "Bugete",
+            caption: "Vezi ce mai ai disponibil",
+            icon: "budgets",
+          },
+        ]}
+      />
       <div className="bottom-grid mt-6">
         <Card>
           <CardHeader>

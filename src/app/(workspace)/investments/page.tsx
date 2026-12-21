@@ -33,7 +33,7 @@ export default async function InvestmentsPage() {
           evaluării introduse de tine.
         </p>
       </div>
-      <div className="stats-grid">
+      <div className="stats-grid ft-portfolio-metrics">
         <Card className="stat-card featured">
           <span className="stat-top">Valoare portofoliu</span>
           <strong className="stat-value">{money(summary.value / 100)}</strong>

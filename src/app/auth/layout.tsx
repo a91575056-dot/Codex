@@ -1,3 +1,4 @@
+import { FinTrackMark } from "@/components/fintrack-mark";
 import { ThemeControl } from "@/components/theme-control";
 import Link from "next/link";
 export default function AuthLayout({
@@ -9,7 +10,7 @@ export default function AuthLayout({
     <main className="auth-shell">
       <div className="auth-brand-row">
         <Link className="brand" href="/">
-          FinTrack.
+          <FinTrackMark /> FinTrack
         </Link>
         <ThemeControl />
       </div>

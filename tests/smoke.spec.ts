@@ -138,3 +138,40 @@ test("mobile overview keeps the balance and budget navigation within reach", asy
   await expect(page).toHaveURL("/demo/budgets");
   await expect(budgetTab).toHaveAttribute("aria-current", "page");
 });
+
+test("FinTrack 2027 shared layout fits key routes in both themes", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate(
+      (value) => localStorage.setItem("fintrack.theme", value),
+      theme,
+    );
+    for (const width of [320, 430, 1280]) {
+      await page.setViewportSize({ width, height: 850 });
+      for (const route of [
+        "/demo",
+        "/demo/transactions",
+        "/demo/budgets",
+        "/demo/goals",
+        "/demo/investments",
+        "/demo/reports",
+        "/demo/settings",
+      ]) {
+        await page.goto(route);
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        await expect(page.locator("main h1")).toBeVisible();
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+          `${theme} ${width} ${route}`,
+        ).toBeLessThanOrEqual(width);
+      }
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/demo/goals");
+  const savings = page.getByRole("region", { name: "Economii pe monede" });
+  await expect(savings.getByText("Economii dedicate MDL")).toBeVisible();
+  await expect(savings.getByText("Economii dedicate EUR")).toBeVisible();
+});

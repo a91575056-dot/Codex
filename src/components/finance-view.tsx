@@ -26,7 +26,9 @@ export function Heading({
   return (
     <div className="page-heading">
       <div>
-        <p className="eyebrow">FINTRACK / SPAȚIUL TĂU</p>
+        <p className="eyebrow">
+          <span aria-hidden="true" /> FinTrack
+        </p>
         <h1>{title}</h1>
         <p className="subtitle">{description}</p>
       </div>

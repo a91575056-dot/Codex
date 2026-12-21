@@ -33,15 +33,7 @@ export function GoalsView({
         description="Urmărește economiile dedicate și compară planurile cu progresul real."
       />
       {demo && <DemoNotice />}
-      <div className="goal-intro">
-        <Target />
-        <p>
-          Contribuțiile reprezintă economii înregistrate manual. Nu sunt plăți
-          și nu se scad din soldul conturilor. Scenariile salvate păstrează
-          ipotezele originale.
-        </p>
-      </div>
-      <div className="goal-intro" aria-label="Economii pe monede">
+      <section className="ft-savings-tiles" aria-label="Economii pe monede">
         {(["MDL", "EUR"] as const).map((currency) => {
           const total = goals
             .filter((g) => g.currency === currency)
@@ -53,12 +45,23 @@ export function GoalsView({
           if (total > BigInt(Number.MAX_SAFE_INTEGER))
             throw Error("Economiile depășesc limita de precizie.");
           return (
-            <p key={currency}>
-              Economii dedicate {currency}:{" "}
+            <div key={currency} className="ft-savings-tile">
+              <span className="ft-tile-unit">{currency}</span>
+              <span className="ft-tile-label">
+                Economii dedicate {currency}
+              </span>
               <strong>{formatMoney(Number(total) / 100, currency)}</strong>
-            </p>
+            </div>
           );
         })}
+      </section>
+      <div className="goal-intro">
+        <Target />
+        <p>
+          Contribuțiile reprezintă economii înregistrate manual. Nu sunt plăți
+          și nu se scad din soldul conturilor. Scenariile salvate păstrează
+          ipotezele originale.
+        </p>
       </div>
       {!demo && (
         <Card className="mb-6">
@@ -83,7 +86,7 @@ export function GoalsView({
           const entries = contributions.filter((c) => c.goal_id === goal.id);
           const plans = scenarios.filter((s) => s.goal_id === goal.id);
           return (
-            <Card key={goal.id}>
+            <Card key={goal.id} className="ft-goal-card">
               <CardHeader className="section-heading">
                 <CardTitle>{goal.name}</CardTitle>
                 <span className="category">

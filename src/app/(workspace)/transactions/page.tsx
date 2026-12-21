@@ -1,3 +1,4 @@
+import { SectionLinks } from "@/components/section-links";
 import { Modal } from "@/components/ui/modal";
 import { FinancialAmount, EmptyState } from "@/components/financial-ui";
 import { paymentLabels } from "@/lib/payment";
@@ -101,24 +102,6 @@ export default async function TransactionPage({
         title="Tranzacții"
         description="Adaugă și gestionează veniturile și cheltuielile tale."
       />
-      <p className="lab-actions mb-6">
-        <Link className="text-link" href="/import">
-          Importă din CSV
-        </Link>
-        <Link className="text-link" href="/transfers">
-          Transfer între conturile mele
-        </Link>
-        <Link className="text-link" href="/recurring">
-          Venituri și plăți recurente
-        </Link>
-      </p>
-      <p className="lab-help mb-6">
-        Împrumuturile și rambursările modifică soldul, dar se urmăresc separat
-        de venituri și consum.{" "}
-        <Link className="text-link" href="/debts">
-          Deschide registrul împrumuturilor
-        </Link>
-      </p>
       <Card id="transaction-form" className="mb-6 transaction-entry">
         <CardHeader>
           <CardTitle>Adaugă o tranzacție</CardTitle>
@@ -158,12 +141,42 @@ export default async function TransactionPage({
           )}
         </CardContent>
       </Card>
+      <SectionLinks
+        label="Instrumente pentru tranzacții"
+        links={[
+          {
+            href: "/import",
+            title: "Importă din CSV",
+            caption: "Adaugă un extras",
+            icon: "upload",
+          },
+          {
+            href: "/transfers",
+            title: "Transfer între conturile mele",
+            caption: "Mută bani între conturi",
+            icon: "transfer",
+          },
+          {
+            href: "/recurring",
+            title: "Venituri și plăți recurente",
+            caption: "Salarii, facturi și abonamente",
+            icon: "recurring",
+          },
+          {
+            href: "/debts",
+            title: "Deschide registrul împrumuturilor",
+            caption:
+              "Împrumuturile afectează soldul, nu veniturile și consumul",
+            icon: "debt",
+          },
+        ]}
+      />
       <Card>
         <CardHeader>
           <CardTitle>Tranzacțiile tale</CardTitle>
         </CardHeader>
         <CardContent>
-          <form className="filter-form" method="get">
+          <form className="filter-form ft-filter" method="get">
             <label>
               Caută descriere
               <input name="q" maxLength={160} defaultValue={filters?.q} />

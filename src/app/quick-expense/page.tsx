@@ -1,7 +1,8 @@
+import { FinTrackMark } from "@/components/fintrack-mark";
 import { profileName } from "@/lib/auth/validation";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
-import { Landmark, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { getLedger } from "@/lib/supabase/repository";
 import { QuickExpenseForm } from "@/components/quick-expense-form";
@@ -37,7 +38,7 @@ export default async function QuickExpensePage() {
     <main className="quick-shell">
       <header>
         <Link className="brand" href="/">
-          <Landmark /> FinTrack.
+          <FinTrackMark /> FinTrack
         </Link>
         <Link href="/transactions" className="quick-back">
           <ArrowLeft size={16} /> Tranzacții

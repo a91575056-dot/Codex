@@ -2,6 +2,7 @@
 @import "../styles/tokens.css";
 @import "../styles/features.css";
 @import "../styles/system.css";
+@import "../styles/fintrack-2027.css";
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--text);
@@ -62,8 +63,8 @@
   display: block;
   color: #f2fcf5;
   background:
-    radial-gradient(ellipse at 100% 0%, #226953 0%, transparent 59%),
-    linear-gradient(140deg, #102e26, #154438);
+    radial-gradient(ellipse at 100% 0%, var(--ft-hero-end) 0%, transparent 59%),
+    linear-gradient(140deg, #102e26, var(--ft-hero));
   border: 1px solid #366452;
   box-shadow: 0 12px 28px -22px #183b2e;
 }
@@ -179,8 +180,8 @@
   font-weight: 620;
 }
 .fin-quick > a:first-child {
-  background: #176047;
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
   border-color: #176047;
 }
 .fin-quick > a:hover {
@@ -272,8 +273,8 @@
     width: 17px;
     height: 17px;
     padding: 4px;
-    color: #fff;
-    background: #176047;
+    color: var(--on-accent);
+    background: var(--accent);
     border-radius: 9px;
   }
 }

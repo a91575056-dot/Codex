@@ -64,7 +64,7 @@ export default async function ReportsPage({
         title="Rapoarte"
         description="Situație financiară pentru intervalul ales, cu export CSV și tipărire."
       />
-      <form method="get" className="filter-form mb-6 no-print">
+      <form method="get" className="filter-form ft-filter mb-6 no-print">
         <label>
           De la
           <input name="from" type="date" defaultValue={range.from} required />
@@ -94,7 +94,7 @@ export default async function ReportsPage({
         aceste venituri/cheltuieli. Dacă selectezi date viitoare, raportul
         include și înregistrările respective.
       </p>
-      <div className="stats-grid report-metrics">
+      <div className="stats-grid report-metrics ft-report-metrics">
         {[
           { label: "Venituri în interval", value: report.income },
           { label: "Cheltuieli în interval", value: report.expenses },

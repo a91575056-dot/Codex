@@ -3,7 +3,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  Landmark,
   Repeat,
   Upload,
   PlusCircle,
@@ -26,6 +25,7 @@ import { signOut } from "@/app/auth/actions";
 import { Button } from "./ui/button";
 import { ThemeControl } from "./theme-control";
 import { Fragment } from "react";
+import { FinTrackMark } from "./fintrack-mark";
 import { PullToRefresh } from "./pull-to-refresh";
 const links = [
   ["/", "Panou de control", LayoutDashboard, "General"],
@@ -161,7 +161,7 @@ export function Shell({
       </a>
       <div className="mobile-bar">
         <Link href={prefix || "/"} className="brand">
-          <Landmark /> FinTrack.
+          <FinTrackMark /> FinTrack
         </Link>
         <div className="mobile-bar-actions">
           <ThemeControl />
@@ -201,10 +201,8 @@ export function Shell({
           <X size={20} />
         </button>
         <Link href={prefix || "/"} className="brand">
-          <span className="brand-icon">
-            <Landmark size={23} />
-          </span>
-          FinTrack<span className="brand-dot">.</span>
+          <FinTrackMark />
+          FinTrack
         </Link>
         <p className="gesture-hint">Glisează spre stânga pentru a închide</p>
         <nav aria-label="Navigare principală">
@@ -425,7 +423,7 @@ export function Shell({
           aria-controls="sidebar"
         >
           <Menu size={21} />
-          <span>Meniu</span>
+          <span>Mai multe</span>
         </button>
       </nav>
     </>
