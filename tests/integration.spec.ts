@@ -40,6 +40,14 @@ async function draftNote(form: Locator, value: string) {
 }
 const saveEntry = (form: Locator) =>
   form.getByRole("button", { name: /^Salvează (cheltuiala|venitul)$/ });
+async function swipeDisclosure(surface: Locator, start: number, end: number) {
+  await surface.dispatchEvent("touchstart", {
+    touches: [{ identifier: 1, clientX: start, clientY: 400 }],
+  });
+  await surface.dispatchEvent("touchend", {
+    changedTouches: [{ identifier: 1, clientX: end, clientY: 403 }],
+  });
+}
 async function login(page: Page, email: string) {
   await page.goto("/auth/login");
   await page.getByLabel("Email", { exact: true }).fill(email);
@@ -1170,6 +1178,27 @@ test("automatic budgets allocate salaries, carry balances, reserve investments a
   await expect(budget("Alimente")).toContainText("2.500 MDL");
   await expect(budget("Investiții")).toContainText("1.500 MDL");
   await expect(budget("Fond de urgență")).toContainText("1.000 MDL");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const food = budget("Alimente");
+  await swipeDisclosure(
+    food.getByRole("heading", { name: "Alimente", exact: true }),
+    235,
+    110,
+  );
+  await expect(
+    food.getByRole("button", { name: "Vezi repartizarea" }),
+  ).toBeVisible();
+  await swipeDisclosure(
+    food.getByRole("heading", { name: "Alimente", exact: true }),
+    110,
+    235,
+  );
+  await expect(
+    food.getByRole("button", { name: "Vezi repartizarea" }),
+  ).not.toBeVisible();
+  await expect(food.locator(".stat-value")).toHaveText("2.500 MDL");
+  await page.setViewportSize({ width: 1280, height: 720 });
+
   await entry("expense", "Cumpărături", "500", "Alimente");
   await entry("income", "Bonus auto", "2000", "Alte venituri");
   await page.goto("/budgets");
@@ -1830,13 +1859,4 @@ test("daily composer groups history, supports repeat without saving, and keeps m
   await expect(
     goal.getByRole("button", { name: "Înregistrează contribuția" }),
   ).not.toBeVisible();
-
-  async function swipeDisclosure(surface: Locator, start: number, end: number) {
-    await surface.dispatchEvent("touchstart", {
-      touches: [{ identifier: 1, clientX: start, clientY: 400 }],
-    });
-    await surface.dispatchEvent("touchend", {
-      changedTouches: [{ identifier: 1, clientX: end, clientY: 403 }],
-    });
-  }
 });

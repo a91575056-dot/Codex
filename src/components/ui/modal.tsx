@@ -36,7 +36,7 @@ export function Modal({
         variant="outline"
         className={iconTrigger ? "ft-ledger-open" : danger ? "negative" : ""}
         aria-haspopup="dialog"
-        aria-label={iconTrigger ? trigger : undefined}
+        aria-label={trigger}
         onClick={() => dialog.current?.showModal()}
       >
         {iconTrigger ? <span aria-hidden="true">›</span> : trigger}
