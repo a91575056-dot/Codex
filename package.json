@@ -8,9 +8,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --import tsx --test tests/*.test.ts",
-    "test:ui": "node tests/game6.mjs",
+    "test:ui": "node tests/ui7.mjs",
     "test:scene": "node tests/game5.mjs",
-    "profile": "node tests/profile5.mjs",
+    "profile": "node tests/profile7.mjs",
     "test:compat": "node --import tsx --test tests/compat5.mjs",
     "test:visual": "node tests/visual6.mjs"
   },
