@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#103e35" />
-    <title>MIEZ · Strada Teilor · V5</title>
+    <title>MIEZ · Strada Teilor · V6</title>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23103e35'/%3E%3Ctext x='9' y='49' font-size='52' font-family='serif' fill='%23ffd496'%3EM%3C/text%3E%3C/svg%3E"
@@ -46,9 +46,10 @@
     ></canvas>
     <div id="joystick" hidden><i></i></div>
     <div id="film" hidden>
-      <button data-act="crop">9∶16</button><button data-act="clean">◉</button
+      <button data-act="orbit">↻</button><button data-act="crop">9∶16</button><button data-act="clean">◉</button
       ><button data-act="cinema">✕</button>
     </div>
+    <div id="course" hidden><div><button data-act="abort">✕</button><b id="km"></b><button data-act="leaveCar">P · Ieși</button></div><div><button data-drive="left">◀</button><button data-drive="right">▶</button><button data-drive="reverse">R</button><button data-drive="brake">STOP</button><button data-drive="gas">▲</button></div></div>
     <main hidden>
       <header></header>
       <div id="fps" hidden></div>
@@ -69,6 +70,6 @@
       <div class="note" role="status"></div>
     </dialog>
     <div id="toast" class="note" role="status"></div>
-    <script type="module" src="/src/v5/main.ts"></script>
+    <script type="module" src="/src/v6/main.ts"></script>
   </body>
 </html>
