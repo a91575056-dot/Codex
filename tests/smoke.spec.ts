@@ -227,3 +227,44 @@ test("the redesigned navigation reaches the interior screens on a phone", async 
     ).toBeLessThanOrEqual(320);
   }
 });
+
+test("the floating mobile dock follows the current section and keeps all tap targets", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/demo");
+  const dock = page.getByRole("navigation", { name: "Acces rapid" });
+  await expect(dock).toHaveAttribute("data-active-tab", "0");
+  const bounds = await dock.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds!.x).toBeGreaterThan(0);
+  expect(bounds!.y + bounds!.height).toBeLessThan(760);
+  expect(
+    await dock.evaluate(
+      (el) => getComputedStyle(el, "::before").transitionDuration,
+    ),
+  ).toBe("0s");
+  for (const [name, index, path] of [
+    ["Tranzacții", "1", "/demo/transactions"],
+    ["Bugete", "2", "/demo/budgets"],
+    ["Economii", "3", "/demo/goals"],
+  ]) {
+    const tab = dock.getByRole("link", { name, exact: true });
+    const target = await tab.boundingBox();
+    expect(target!.height).toBeGreaterThanOrEqual(44);
+    expect(target!.width).toBeGreaterThanOrEqual(44);
+    await tab.click();
+    await expect(page).toHaveURL(path);
+    await expect(tab).toHaveAttribute("aria-current", "page");
+    await expect(dock).toHaveAttribute("data-active-tab", index);
+  }
+  await dock.getByRole("button", { name: "Deschide meniul" }).click();
+  await expect(page.locator("#sidebar")).toBeVisible();
+  await expect(page.locator(".ft-mobile-dock")).toHaveAttribute(
+    "data-active-tab",
+    "4",
+  );
+  await page.keyboard.press("Escape");
+  await expect(dock).toHaveAttribute("data-active-tab", "3");
+});

@@ -441,3 +441,112 @@
     font-size: 12px;
   }
 }
+
+/* Mobile navigation: visibly separate from the content and iOS home indicator. */
+@media (max-width: 640px) {
+  .mobile-tabs.ft-mobile-dock {
+    --dock-pad: 5px;
+    --dock-index: 0;
+    isolation: isolate;
+    inset: auto max(8px, env(safe-area-inset-right))
+      calc(7px + env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-left));
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    max-width: 420px;
+    margin-inline: auto;
+    gap: 0;
+    padding: var(--dock-pad);
+    border: 1px solid var(--border-strong);
+    border-radius: 24px;
+    background: var(--surface-elevated);
+    background: color-mix(in srgb, var(--surface-elevated) 91%, transparent);
+    backdrop-filter: blur(18px) saturate(1.35);
+    -webkit-backdrop-filter: blur(18px) saturate(1.35);
+    box-shadow: 0 10px 28px -10px #11193050;
+  }
+  .ft-mobile-dock[data-active-tab="1"] {
+    --dock-index: 1;
+  }
+  .ft-mobile-dock[data-active-tab="2"] {
+    --dock-index: 2;
+  }
+  .ft-mobile-dock[data-active-tab="3"] {
+    --dock-index: 3;
+  }
+  .ft-mobile-dock[data-active-tab="4"] {
+    --dock-index: 4;
+  }
+  .mobile-tabs.ft-mobile-dock::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: var(--dock-pad);
+    bottom: var(--dock-pad);
+    width: calc((100% - var(--dock-pad) * 2) / 5);
+    left: var(--dock-pad);
+    transform: translateX(calc(var(--dock-index) * 100%));
+    border-radius: 17px;
+    background: var(--accent-soft);
+    pointer-events: none;
+    transition: transform 180ms cubic-bezier(0.25, 0.85, 0.35, 1);
+  }
+  .mobile-tabs.ft-mobile-dock :is(a, button) {
+    position: relative;
+    min-height: 48px;
+    gap: 2px;
+    padding: 2px 0;
+    border-radius: 16px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 560;
+    line-height: 1.15;
+    cursor: pointer;
+    transition:
+      color 120ms,
+      transform 120ms;
+  }
+  .mobile-tabs.ft-mobile-dock :is(a, button):active {
+    transform: scale(0.94);
+  }
+  .mobile-tabs.ft-mobile-dock
+    :is([aria-current="page"], [data-current="true"]) {
+    background: transparent;
+    color: var(--accent);
+    font-weight: 660;
+  }
+  .ft-mobile-dock .ft-dock-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 23px;
+  }
+  .ft-mobile-dock
+    :is([aria-current="page"], [data-current="true"])
+    .ft-dock-icon::after {
+    content: "";
+    position: absolute;
+    top: 1px;
+    right: 0;
+    width: 4px;
+    height: 4px;
+    background: currentColor;
+    border-radius: 50%;
+  }
+  .ft-mobile-dock .ft-dock-label {
+    max-width: 100%;
+    padding-inline: 2px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .main-shell {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 350px) {
+  .mobile-tabs.ft-mobile-dock :is(a, button) {
+    font-size: 9px;
+  }
+}

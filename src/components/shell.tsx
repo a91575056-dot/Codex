@@ -155,6 +155,14 @@ export function Shell({
   const transactions = `${prefix}/transactions`;
   const activeSection =
     path.replace(/^\/demo(?=\/|$)/, "").split("/")[1] || "home";
+  const dockRoutes = [
+    home,
+    transactions,
+    prefix + "/budgets",
+    prefix + "/goals",
+  ];
+  const dockIndex = dockRoutes.indexOf(path);
+  const activeDock = open || dockIndex < 0 ? 4 : dockIndex;
   return (
     <>
       <PullToRefresh disabled={open} />
@@ -381,7 +389,12 @@ export function Shell({
           </span>
         </footer>
       </div>
-      <nav ref={bottomBar} className="mobile-tabs" aria-label="Acces rapid">
+      <nav
+        ref={bottomBar}
+        className="mobile-tabs ft-mobile-dock"
+        data-active-tab={activeDock}
+        aria-label="Acces rapid"
+      >
         <a
           href={home}
           aria-current={path === home ? "page" : undefined}
@@ -405,38 +418,49 @@ export function Shell({
             } else window.location.assign(home);
           }}
         >
-          <LayoutDashboard size={21} />
-          <span>Panou</span>
+          <span className="ft-dock-icon">
+            <LayoutDashboard size={19} aria-hidden="true" />
+          </span>
+          <span className="ft-dock-label">Panou</span>
         </a>
         <Link
           href={transactions}
           aria-current={path === transactions ? "page" : undefined}
         >
-          <ArrowLeftRight size={21} />
-          <span>Tranzacții</span>
+          <span className="ft-dock-icon">
+            <ArrowLeftRight size={19} aria-hidden="true" />
+          </span>
+          <span className="ft-dock-label">Tranzacții</span>
         </Link>
         <Link
           href={prefix + "/budgets"}
           aria-current={path === prefix + "/budgets" ? "page" : undefined}
         >
-          <Wallet size={21} />
-          <span>Bugete</span>
+          <span className="ft-dock-icon">
+            <Wallet size={19} aria-hidden="true" />
+          </span>
+          <span className="ft-dock-label">Bugete</span>
         </Link>
         <Link
           href={prefix + "/goals"}
           aria-current={path === prefix + "/goals" ? "page" : undefined}
         >
-          <Target size={21} />
-          <span>Economii</span>
+          <span className="ft-dock-icon">
+            <Target size={19} aria-hidden="true" />
+          </span>
+          <span className="ft-dock-label">Economii</span>
         </Link>
         <button
           onClick={() => setOpen(true)}
           aria-label="Deschide meniul"
           aria-expanded={open}
           aria-controls="sidebar"
+          data-current={activeDock === 4 || undefined}
         >
-          <Menu size={21} />
-          <span>Mai multe</span>
+          <span className="ft-dock-icon">
+            <Menu size={19} aria-hidden="true" />
+          </span>
+          <span className="ft-dock-label">Mai multe</span>
         </button>
       </nav>
     </>
