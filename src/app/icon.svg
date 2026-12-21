@@ -1,1 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#137d67"/><path d="M16 23 32 14 48 23ZM18 48h28M21 28v14m11-14v14m11-14v14" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="FinTrack">
+  <defs>
+    <linearGradient id="field" x1="140" y1="1024" x2="885" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#131e53"/>
+      <stop offset=".54" stop-color="#2f4cc8"/>
+      <stop offset="1" stop-color="#7086ff"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="860" cy="90" r="840" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a7b1ff" stop-opacity=".44"/>
+      <stop offset="1" stop-color="#a7b1ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#field)" d="M0 0h1024v1024H0z"/>
+  <path fill="url(#halo)" d="M0 0h1024v1024H0z"/>
+  <path fill="#fff" d="M286 282a42 42 0 0 1 42-42h365a18 18 0 0 1 18 18v80a18 18 0 0 1-18 18H407v110h206a16 16 0 0 1 16 16v75a16 16 0 0 1-16 16H407v192a19 19 0 0 1-19 19h-83a19 19 0 0 1-19-19z"/>
+  <path d="m521 725 78-72 65 21 82-97" fill="none" stroke="#c9fbb0" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="746" cy="577" r="29" fill="#c9fbb0"/>
+</svg>
