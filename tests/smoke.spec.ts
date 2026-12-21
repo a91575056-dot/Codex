@@ -112,3 +112,29 @@ test("new finance modules remain read-only without Supabase configuration", asyn
     ).toHaveCount(0);
   }
 });
+
+test("mobile overview keeps the balance and budget navigation within reach", async ({
+  page,
+}) => {
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/demo");
+    const overview = page.getByRole("region", { name: "Bilanț financiar" });
+    await expect(
+      overview.getByText("Sold total", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      overview.getByRole("heading", { name: "Luna aceasta" }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const budgetTab = page
+    .getByRole("navigation", { name: "Acces rapid" })
+    .getByRole("link", { name: "Bugete", exact: true });
+  await budgetTab.click();
+  await expect(page).toHaveURL("/demo/budgets");
+  await expect(budgetTab).toHaveAttribute("aria-current", "page");
+});

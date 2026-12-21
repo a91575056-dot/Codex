@@ -320,6 +320,14 @@ export function Shell({
             </div>
             <i />
           </div>
+          {!demo && (
+            <div className="fin-mobile-account">
+              <Link href="/demo">Explorează demo</Link>
+              <form action={signOut}>
+                <Button variant="outline">Deconectare</Button>
+              </form>
+            </div>
+          )}
         </div>
       </aside>
       <div ref={background} className="main-shell">
@@ -394,6 +402,13 @@ export function Shell({
         >
           <ArrowLeftRight size={21} />
           <span>Tranzacții</span>
+        </Link>
+        <Link
+          href={prefix + "/budgets"}
+          aria-current={path === prefix + "/budgets" ? "page" : undefined}
+        >
+          <Wallet size={21} />
+          <span>Bugete</span>
         </Link>
         <Link
           href="/quick-expense"

@@ -128,26 +128,32 @@ export default async function BudgetsPage({
             className="mb-8"
             aria-label={`Bugete automate ${plan.currency}`}
           >
-            <h3 className="overview-heading">
-              {plan.currency} · {plan.enabled ? "Activ" : "În pauză"} · din{" "}
-              {plan.start_on}
-            </h3>
+            <div className="fin-budget-plan">
+              <div>
+                <h3>
+                  {plan.currency} · {plan.enabled ? "Activ" : "În pauză"}
+                </h3>
+                <p>Alocări din {plan.start_on}</p>
+              </div>
+              <div className="fin-budget-plan-total">
+                <span>Total disponibil:</span>
+                <strong>
+                  {money(
+                    safeTotal(
+                      balances
+                        .filter((balance) => balance.plan_id === plan.id)
+                        .map((balance) => balance.available),
+                    ) / 100,
+                    plan.currency,
+                  )}
+                </strong>
+              </div>
+            </div>
             <EnvelopeCards
               balances={balances.filter((b) => b.plan_id === plan.id)}
               accounts={ledger.accounts}
               allowBudgetTransfer
             />
-            <p>
-              Total disponibil:{" "}
-              {money(
-                safeTotal(
-                  balances
-                    .filter((balance) => balance.plan_id === plan.id)
-                    .map((balance) => balance.available),
-                ) / 100,
-                plan.currency,
-              )}
-            </p>
             {plan.currency === "MDL" && plan.reconciled_on && (
               <>
                 <p>Corecția MDL a fost aplicată la {plan.reconciled_on}.</p>

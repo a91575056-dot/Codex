@@ -44,3 +44,396 @@
   margin: 8px 0;
   line-height: 1.6;
 }
+
+/* FinTrack overview: the balance, the month, then the next action. */
+.fin-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-block: 0 24px;
+}
+.fin-balance,
+.fin-month {
+  min-width: 0;
+  padding: clamp(16px, 2.15vw, 28px);
+  border-radius: 22px;
+}
+.fin-balance.stat-card {
+  display: block;
+  color: #f2fcf5;
+  background:
+    radial-gradient(ellipse at 100% 0%, #226953 0%, transparent 59%),
+    linear-gradient(140deg, #102e26, #154438);
+  border: 1px solid #366452;
+  box-shadow: 0 12px 28px -22px #183b2e;
+}
+.fin-balance-top,
+.fin-month-header,
+.fin-month-numbers > div,
+.fin-envelope-details dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.fin-balance-top > span:first-child,
+.fin-month-numbers dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.fin-balance-top,
+.fin-balance-note,
+.fin-balance-accounts dt {
+  color: #c4e5d5;
+  font-size: 13px;
+}
+.fin-balance-unit {
+  border: 1px solid #80b7a982;
+  border-radius: 99px;
+  padding: 4px 9px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+.fin-balance .fin-balance-value {
+  display: block;
+  color: inherit;
+  font-size: clamp(29px, 6vw, 52px);
+  font-weight: 670;
+  margin-block: 8px 14px;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.fin-balance-accounts {
+  display: flex;
+  gap: 11px 23px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid #9cc9b44a;
+}
+.fin-balance-accounts dd {
+  margin: 2px 0 0;
+  font-weight: 620;
+}
+.fin-balance-link {
+  color: #b6f4d4;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 620;
+}
+.fin-month {
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.fin-month-header h2 {
+  font-size: 17px;
+  font-weight: 670;
+}
+.fin-month-header > span {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.fin-month-numbers {
+  margin: 8px 0 0;
+}
+.fin-month-numbers > div {
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+}
+.fin-month-numbers dt {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.fin-month-numbers dd {
+  text-align: right;
+  margin: 0;
+  font-weight: 620;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.fin-quick {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.fin-quick > a {
+  min-height: 50px;
+  padding: 7px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  color: var(--text);
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.15;
+  font-weight: 620;
+}
+.fin-quick > a:first-child {
+  background: #176047;
+  color: #fff;
+  border-color: #176047;
+}
+.fin-quick > a:hover {
+  border-color: var(--text-muted);
+}
+.fin-quick svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.fin-envelope {
+  border-radius: 18px;
+}
+.fin-envelope .category-card-heading {
+  align-items: start;
+  gap: 8px;
+}
+.fin-envelope .category-card-heading > span {
+  flex: none;
+  font-size: 10px;
+}
+.fin-envelope .fin-envelope-label {
+  margin-bottom: 3px;
+}
+.fin-envelope .stat-value {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.fin-envelope-details {
+  margin-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.fin-envelope-details summary {
+  padding-block: 12px;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.fin-envelope-details dl {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+.fin-envelope-details dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .fin-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fin-balance {
+    order: 0;
+  }
+  .fin-quick {
+    order: 1;
+  }
+  .fin-month {
+    order: 2;
+  }
+  .fin-quick > a {
+    flex-direction: column;
+    min-height: 53px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  .fin-quick svg {
+    width: 15px;
+    height: 15px;
+  }
+  .fin-envelope [data-slot="card-header"],
+  .fin-envelope [data-slot="card-content"] {
+    padding-inline: 16px;
+  }
+  .mobile-tabs {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    box-shadow: 0 -8px 24px var(--shadow-color);
+  }
+  .mobile-tabs [aria-current="page"] {
+    color: var(--positive);
+    background: var(--positive-soft);
+  }
+  .mobile-tabs .capture-tab > svg {
+    box-sizing: content-box;
+    width: 17px;
+    height: 17px;
+    padding: 4px;
+    color: #fff;
+    background: #176047;
+    border-radius: 9px;
+  }
+}
+
+.fin-quick {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.fin-quick-demo {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.fin-section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fin-section-header a {
+  min-height: 44px;
+  padding-block: 10px;
+  white-space: nowrap;
+}
+.fin-budget-plan {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+  padding: 14px 16px;
+  margin-block: 12px;
+  background: var(--positive-soft);
+  border-radius: 15px;
+  color: var(--text);
+}
+.fin-budget-plan p,
+.fin-budget-plan-total span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.fin-budget-plan h3,
+.fin-budget-plan-total strong {
+  font-size: 16px;
+  font-weight: 670;
+}
+.fin-budget-plan-total {
+  display: grid;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.fin-envelope-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  align-items: start;
+  gap: 12px;
+}
+.fin-envelope-title {
+  display: flex;
+  align-items: start;
+  gap: 9px;
+  min-width: 0;
+}
+.fin-envelope-title h2 {
+  font-size: 15px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.fin-envelope-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.fin-envelope-icon.investment {
+  color: var(--positive);
+  background: var(--positive-soft);
+}
+.fin-envelope-icon.emergency {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+.fin-envelope-amount {
+  text-align: right;
+}
+.fin-envelope-amount .stat-value {
+  display: block;
+  font-size: clamp(14px, 3.9vw, 19px);
+  line-height: 1.2;
+}
+.fin-envelope-summary .fin-envelope-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.fin-envelope-actions .goal-detail > summary {
+  min-height: 44px;
+  padding-block: 10px;
+}
+@media (max-width: 640px) {
+  .main-shell:has(.fin-overview) .topbar {
+    display: none;
+  }
+  .fin-quick:not(.fin-quick-demo) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fin-quick:not(.fin-quick-demo) > a {
+    flex-direction: row;
+    gap: 7px;
+    min-height: 45px;
+  }
+  .envelope-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .fin-envelope-summary {
+    padding-top: 13px;
+    padding-bottom: 3px;
+  }
+  .fin-envelope-actions {
+    padding-bottom: 9px;
+  }
+  .fin-budget-plan-total {
+    text-align: left;
+  }
+}
+.fin-mobile-account {
+  display: none;
+}
+@media (max-width: 640px) {
+  .fin-mobile-account {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin: 10px 12px 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .fin-envelope-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 0 10px;
+  }
+  .fin-envelope-actions > details {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .fin-envelope-actions > details[open],
+  .fin-envelope-actions > details:last-child:nth-child(odd),
+  .fin-envelope-actions > p {
+    grid-column: 1 / -1;
+  }
+  .fin-envelope-actions > details > summary {
+    min-height: 44px;
+    padding-block: 10px;
+    font-size: 12px;
+  }
+}
