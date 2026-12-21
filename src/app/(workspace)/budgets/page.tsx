@@ -135,6 +135,7 @@ export default async function BudgetsPage({
             <EnvelopeCards
               balances={balances.filter((b) => b.plan_id === plan.id)}
               accounts={ledger.accounts}
+              allowBudgetTransfer
             />
             <p>
               Total disponibil:{" "}

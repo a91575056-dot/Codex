@@ -3,6 +3,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/session";
 import { supabaseConfig } from "@/lib/supabase/config";
+import { budgetTransferSchema } from "@/lib/budget-transfer";
 import { envelopeConfigSchema } from "@/lib/envelopes";
 export type EnvelopeState = { error?: string; success?: string };
 export async function startEnvelopes(
@@ -132,4 +133,42 @@ export async function reconcileMdl(
     };
   revalidatePath("/", "layout");
   return { success: "Corecția MDL a fost aplicată." };
+}
+
+export async function moveCategoryBudget(
+  _state: EnvelopeState,
+  form: FormData,
+): Promise<EnvelopeState> {
+  const raw = form.get("payload");
+  if (!supabaseConfig() || typeof raw !== "string" || raw.length > 5000)
+    return { error: "Mutarea nu este disponibilă." };
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return { error: "Date de transfer invalide." };
+  }
+  const input = budgetTransferSchema.safeParse(data);
+  if (!input.success)
+    return { error: input.error.issues[0]?.message ?? "Transfer invalid." };
+  const { client } = await requireUser("/budgets");
+  const { source, request, expected, destinations } = input.data;
+  const { error } = await client.rpc("move_category_budget", {
+    p_source: source,
+    p_request: request,
+    p_expected: expected,
+    p_destinations: destinations,
+  });
+  if (error?.code === "40001")
+    return {
+      error: "Disponibilul s-a schimbat. Reîncarcă pagina înainte să confirmi.",
+    };
+  if (error)
+    return {
+      error: "Mutarea nu s-a înregistrat. Verifică sumele și încearcă din nou.",
+    };
+  revalidatePath("/", "layout");
+  return {
+    success: "Bugetul a fost mutat. Soldul și procentele au rămas neschimbate.",
+  };
 }

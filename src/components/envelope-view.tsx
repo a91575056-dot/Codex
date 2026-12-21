@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { BudgetTransferForm } from "./budget-transfer-form";
 import {
   InvestEnvelopeForm,
   type EnvelopeAccount,
@@ -10,9 +11,11 @@ import { Card, CardHeader, CardTitle, CardContent } from "./ui/card";
 export function EnvelopeCards({
   balances,
   accounts = [],
+  allowBudgetTransfer = false,
 }: {
   balances: EnvelopeBalance[];
   accounts?: EnvelopeAccount[];
+  allowBudgetTransfer?: boolean;
 }) {
   return (
     <div className="goal-grid envelope-grid">
@@ -43,6 +46,21 @@ export function EnvelopeCards({
                   : "Cheltuit"}
               : {money(b.spent / 100, b.currency)}
             </p>
+            {allowBudgetTransfer &&
+              b.available > 0 &&
+              balances.some(
+                (to) => to.plan_id === b.plan_id && to.id !== b.id,
+              ) && (
+                <BudgetTransferForm
+                  key={`${b.id}:${b.available}`}
+                  source={b}
+                  targets={balances.filter(
+                    (to) => to.plan_id === b.plan_id && to.id !== b.id,
+                  )}
+                  currency={b.currency}
+                  requestId={randomUUID()}
+                />
+              )}
             {b.kind === "investment" && b.available > 0 && (
               <InvestEnvelopeForm
                 key={`${b.id}:${b.available}:${b.spent}`}

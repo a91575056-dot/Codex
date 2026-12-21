@@ -239,6 +239,15 @@ export type Database = {
         };
       };
       start_envelopes: { Args: { p_currency: string }; Returns: string };
+      move_category_budget: {
+        Args: {
+          p_source: string;
+          p_request: string;
+          p_expected: number;
+          p_destinations: { id: string; amount_minor: number }[];
+        };
+        Returns: number;
+      };
       configure_envelopes: {
         Args: {
           p_plan_id: string;
