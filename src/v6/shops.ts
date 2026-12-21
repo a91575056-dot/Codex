@@ -148,7 +148,7 @@ function atlas() {
 
 type Batch = { v: number[]; n: number[]; uv: number[]; indices: number[]; colors: number[] }
 type DrawLayer = 'west' | 'east' | 'back' | 'front' | 'floor' | 'wares' | 'island'
-export function createShops() {
+export function createShops(only?: Shop) {
   const group = new T.Group(),
     obstacles: Block[] = []
   group.name = 'Zori și Forma'
@@ -654,7 +654,7 @@ export function createShops() {
     }
     return { kind, cx, shop, layers }
   }
-  const rooms = [build('cafe'), build('showroom'), build('flora'), build('depot')]
+  const rooms = only ? [build(only)] : [build('cafe'), build('showroom'), build('flora'), build('depot')]
   function update(night: number, active: Shop | null, camera: T.Vector3, level = 0, target?: Point) {
     glow.emissiveIntensity = 0.79 + night * 2.35
     textile.emissive.setRGB(0.044 * night, 0.032 * night, 0.018 * night)

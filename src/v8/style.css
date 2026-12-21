@@ -1,0 +1,381 @@
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+:root {
+  font:
+    700 15px "Manrope Variable",
+    sans-serif;
+  color: #163f38;
+  --paper: #fff7e5;
+  --ink: #11473d;
+  --gold: #ffbc52;
+}
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at center, #ffe4ae, #d19a65);
+  height: 100dvh;
+  overflow: hidden;
+  user-select: none;
+}
+canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: -6%;
+  touch-action: none;
+}
+header,
+footer,
+aside {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94%, 470px);
+}
+header,
+.row,
+button,
+b,
+.brand,
+span,
+nav,
+.steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+header {
+  top: max(14px, env(safe-area-inset-top));
+  border-radius: 25px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 5px 6px 5px 16px;
+  box-shadow: 0 5px 20px #41250c36;
+}
+.brand,
+strong,
+footer > button {
+  font:
+    720 20px "Fraunces Variable",
+    Georgia,
+    serif;
+  letter-spacing: -0.4px;
+}
+.brand {
+  letter-spacing: 2px;
+}
+.brand svg,
+header b {
+  color: #ffcf78;
+}
+button {
+  cursor: pointer;
+  background: var(--ink);
+  border: 0;
+  border-radius: 16px;
+  min-height: 45px;
+  min-width: 45px;
+  color: var(--paper);
+  font: inherit;
+  justify-content: center;
+  padding: 9px;
+  transition: transform 0.13s;
+}
+button:active {
+  transform: scale(0.95);
+}
+header button {
+  background: #ffffff1a;
+  border-radius: 50%;
+}
+svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2;
+  flex: none;
+}
+footer {
+  bottom: max(10px, env(safe-area-inset-bottom));
+  background: var(--paper);
+  box-shadow: 0 8px 28px #45240c4d;
+  border-radius: 26px;
+  padding: 15px;
+}
+small {
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #806541;
+}
+progress {
+  appearance: none;
+  height: 5px;
+  width: 100%;
+  display: block;
+  margin: 7px 0 12px;
+}
+progress::-webkit-progress-bar {
+  background: #efdfc2;
+  border-radius: 5px;
+}
+progress::-webkit-progress-value {
+  background: #d99637;
+  border-radius: 5px;
+}
+p {
+  margin: 3px 0 0;
+  font: 650 13px "Manrope Variable";
+  color: #716346;
+}
+.steps {
+  padding: 14px 0 10px;
+  justify-content: space-evenly;
+  color: #988663;
+}
+span {
+  font-size: 12px;
+  gap: 4px;
+}
+.active {
+  color: var(--ink);
+}
+footer > button {
+  width: 100%;
+  font-size: 22px;
+  min-height: 54px;
+  background: linear-gradient(#ffce71, #ffb43f);
+  color: #522f10;
+  box-shadow: inset 0 -4px #bf702f;
+}
+footer > button:disabled {
+  background: #d2e8d6;
+  color: var(--ink);
+  box-shadow: none;
+}
+nav {
+  margin: 10px 0 -6px;
+}
+nav button {
+  background: none;
+  font-size: 11px;
+  flex: 1;
+  color: var(--ink);
+  flex-direction: column;
+  gap: 3px;
+  padding: 3px;
+}
+.ticker {
+  text-align: center;
+  color: #805516;
+  font-size: 13px;
+  background: #faebca;
+  padding: 5px;
+  border-radius: 10px;
+  margin-top: 9px;
+}
+dialog {
+  width: min(96%, 480px);
+  border: none;
+  border-radius: 25px;
+  background: var(--paper);
+  color: inherit;
+  padding: 16px;
+  max-height: 80dvh;
+}
+dialog::backdrop {
+  background: #0b241ba8;
+}
+dialog > button {
+  width: 100%;
+  margin-top: 9px;
+  padding: 15px;
+  text-align: left;
+  justify-content: space-between;
+}
+dialog p,
+dialog > button:disabled p {
+  color: inherit;
+  font-size: 13px;
+}
+dialog b {
+  color: #ffe2a1;
+  font-size: 14px;
+  text-align: right;
+}
+dialog > button:disabled,
+dialog > button:disabled b {
+  background: #eee3cb;
+  color: #705d40;
+}
+aside {
+  top: 13%;
+  width: auto;
+  text-align: center;
+  background: var(--ink);
+  color: #ffdf91;
+  border-radius: 25px;
+  padding: 9px 17px;
+  pointer-events: none;
+  animation: pop 0.25s;
+}
+@keyframes pop {
+  from {
+    translate: 0 10px;
+    opacity: 0.4;
+  }
+}
+.film :is(header, footer, aside) {
+  display: none;
+}
+.film canvas {
+  top: 0;
+}
+@media (max-height: 740px) {
+  footer {
+    padding: 10px;
+  }
+  .steps {
+    padding: 7px 0;
+  }
+  canvas {
+    top: -9%;
+  }
+  progress {
+    margin: 4px 0;
+  }
+  nav {
+    margin-top: 4px;
+  }
+}
+@media (min-aspect-ratio: 6/5) {
+  footer,
+  header {
+    left: auto;
+    right: 2%;
+    transform: none;
+    width: min(36%, 395px);
+  }
+  canvas {
+    width: 63%;
+    top: 0;
+  }
+  .film canvas {
+    width: 100%;
+  }
+  footer {
+    max-height: 76dvh;
+    overflow: auto;
+  }
+  .brand {
+    font-size: 14px;
+  }
+  header {
+    font-size: 12px;
+  }
+  .steps {
+    flex-wrap: wrap;
+  }
+}
+main {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+header,
+footer,
+aside {
+  z-index: 2;
+}
+main button {
+  position: absolute;
+  pointer-events: auto;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  background: #fff6df;
+  border: 2px solid #966030;
+  min-width: 38px;
+  min-height: 38px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  color: #633a19;
+  box-shadow: 0 3px 9px #42271155;
+}
+main .free {
+  background: #155346;
+  color: #fff;
+  font-size: 22px;
+}
+.film main {
+  display: none;
+}
+canvas {
+  top: -5%;
+}
+.actions {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+.actions button:first-child {
+  flex: 1;
+  background: linear-gradient(#ffce71, #ffb43f);
+  color: #522f10;
+  box-shadow: inset 0 -3px #cc8530;
+}
+.actions button:disabled {
+  opacity: 0.5;
+}
+.goal {
+  font: 700 18px "Fraunces Variable";
+  margin: 6px 0;
+}
+footer p {
+  font-size: clamp(11px, 3.3vw, 14px);
+}
+footer > button {
+  margin: 5px auto;
+}
+header b {
+  white-space: nowrap;
+}
+dialog > button b {
+  min-width: max-content;
+}
+dialog > p {
+  margin: 10px 3px;
+}
+dialog > .row {
+  position: sticky;
+  top: -16px;
+  background: #fff7e5;
+  padding: 6px 0;
+}
+@media (max-width: 360px) {
+  .brand {
+    font-size: 15px;
+  }
+  .brand svg {
+    display: none;
+  }
+  header b {
+    font-size: 13px;
+  }
+}
+@media (min-aspect-ratio: 6/5) {
+  canvas {
+    top: 0;
+  }
+}
+main button.next {
+  background: #ffca67;
+  color: #452710;
+  border-color: white;
+  box-shadow:
+    0 0 0 5px #fff3b262,
+    0 4px 10px #62421870;
+}

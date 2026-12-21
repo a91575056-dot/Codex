@@ -1,0 +1,85 @@
+import {
+  act,
+  advance,
+  canExpand,
+  fresh,
+  load,
+  resume,
+  trained,
+} from "../src/v8/game.ts";
+import assert from "node:assert/strict";
+for (const strategy of [0, 1, 2]) {
+  const g = fresh(),
+    times = [];
+  let next = 1,
+    steps = 0;
+  for (let t = 1; t <= 14400; t++) {
+    if (canExpand(g)) {
+      act(g, "expand");
+      times.push(t);
+    }
+    if (g.stage) {
+      if (g.route !== strategy) act(g, "route", strategy);
+      if (strategy === 1 && g.cash > 45) act(g, "recipe", Math.min(2, g.stage));
+      if (g.cash < 8) act(g, "recipe", 0);
+      if (g.cash > 45) act(g, "contract");
+      for (const i of [1, 2, 3, 0, 4, 5]) if (g.cash > 110) act(g, "hire", i);
+      if (g.stage >= 2) {
+        act(g, "manager");
+        for (const i of [2, 1, 4, 3, 0, 5])
+          if (g.cash > 200 && g.equipment[i] < (strategy === 0 ? 3 : 2))
+            act(g, "upgrade", i);
+        if (strategy === 2)
+          for (const i of [0, 1]) {
+            if (g.cash > 1200 && g.shops[i].level < 2) act(g, "open", i);
+            act(g, "employ", i);
+          }
+      }
+    }
+    act(g, "rescue");
+    if (t >= next)
+      for (const i of [5, 3, 4, 2, 1, 0]) {
+        if (
+          trained(g, i) ||
+          (i === 3 && g.stage >= 3 && g.contract) ||
+          (i === 0 && g.raw > 3)
+        )
+          continue;
+        if (act(g, "post", i)) {
+          steps++;
+          next = t + 3;
+          break;
+        }
+      }
+    advance(g, 1);
+    if ([300, 1800, 3600, 7200, 14400].includes(t)) {
+      assert.deepEqual(load(JSON.stringify(g)), g);
+      console.log(
+        [
+          strategy,
+          t / 60,
+          g.stage + 1,
+          g.sold,
+          g.cash,
+          g.stars,
+          g.failed,
+          g.delivered,
+          steps,
+        ].join(" | "),
+      );
+    }
+  }
+  console.log("stages", times);
+  assert.ok(times.length === 4 && times[3] > 3600);
+  g.stamp = 1000;
+  for (let d = 1; d <= 30; d++) {
+    resume(g, 1000 + d * 86400000);
+    for (let i = 0; i < 300; i++) {
+      act(g, "contract");
+      act(g, "partner");
+      advance(g, 1);
+    }
+    g.stamp += 300000;
+    if (d === 7 || d === 30) console.log(d, g.partners, g.stars, g.cash);
+  }
+}
