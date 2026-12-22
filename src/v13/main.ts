@@ -3,6 +3,7 @@ import { rival, ticket } from "./market";
 import { source } from "./production";
 import { district } from "./district";
 import { backup, readBackup } from "./game";
+import { openGameSave } from "./save-store";
 let page = 0,
   sku = 1,
   spin = 0,
@@ -10,7 +11,7 @@ let page = 0,
 import { tasks, calendar } from "./journal";
 import { station, badge } from "./badges";
 document.body.dataset.design =
-  new URLSearchParams(window.location.search).get("design") || "B";
+  new URLSearchParams(window.location.search).get("design") || "D";
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/fraunces";
 import {
@@ -42,7 +43,6 @@ import {
   canExpand,
   client,
   demand,
-  load,
   partnerCost,
   quantity,
   rent,
@@ -58,10 +58,27 @@ import {
 import { placeAt, move } from "./layout";
 import { world } from "./world";
 import "./style.css";
-const key = "miez.tycoon.13",
-  raw = localStorage.getItem(key),
-  g = load(raw);
-if (raw && !g.stamp) localStorage.setItem(key + ".backup", raw);
+const storage = (() => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+})();
+const saves = openGameSave(storage),
+  g = saves.state;
+function getSetting(key: string) {
+  try {
+    return storage?.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function setSetting(key: string, value: string) {
+  try {
+    storage?.setItem(key, value);
+  } catch {}
+}
 const head = document.querySelector("header")!,
   foot = document.querySelector("footer")!,
   sheet = document.querySelector("dialog")!,
@@ -69,8 +86,8 @@ const head = document.querySelector("header")!,
 let loc = 0,
   current = -1,
   placing = -1,
-  en = localStorage.lang8 === "en",
-  sound = localStorage.snd8 !== "off",
+  en = getSetting("lang8") === "en",
+  sound = getSetting("snd8") !== "off",
   panel = "",
   film = false;
 let view: Awaited<ReturnType<typeof world>> | undefined;
@@ -372,6 +389,7 @@ function render() {
       ]
         .map((s, i) => s + " " + [g.raw, ...g.bins.map((a) => a.length)][i])
         .join("  ·  ");
+  document.body.dataset.save = saves.status;
   const quests = tasks(g, en),
     ready = quests.filter((t) => !t.paid && t.value === t.goal).length;
   set(
@@ -1404,12 +1422,47 @@ function menu() {
       "</div>" +
       html;
   }
-  if (panel === "settings")
+  if (panel === "settings") {
+    const status = {
+      new: tr(
+        "Salvarea începe automat în această filă.",
+        "Auto-save starts in this tab.",
+      ),
+      ready: tr(
+        "Progres salvat pe acest dispozitiv.",
+        "Progress saved on this device.",
+      ),
+      recovered: tr(
+        "Am restaurat o copie validă a progresului.",
+        "Recovered a valid copy of your progress.",
+      ),
+      blocked: tr(
+        "Browserul nu permite salvarea. Descarcă o copie.",
+        "Browser storage is unavailable. Download a backup.",
+      ),
+      conflict: tr(
+        "Altă filă a salvat progresul. Redeschide jocul ca să continui de acolo.",
+        "Another tab saved progress. Reopen the game to continue from it.",
+      ),
+      invalid: tr(
+        "Ultima stare nu poate fi salvată. Copia anterioară rămâne intactă.",
+        "The latest state could not be saved. The previous save is intact.",
+      ),
+      damaged: tr(
+        "Salvarea nu a putut fi citită. Nu o suprascriem. Poți încărca o copie.",
+        "Your save could not be read and won't be overwritten. Import a backup.",
+      ),
+    }[saves.status];
     html +=
-      '<div class="row">' +
-      button("export", "↓ Export") +
-      button("import", "↑ Import") +
-      "</div>";
+      '<section class="save-box"><h3>' +
+      tr("Salvare", "Save") +
+      "</h3><p>" +
+      status +
+      '</p><div class="row">' +
+      button("export", tr("↓ Descarcă copia", "↓ Download backup")) +
+      button("import", tr("↑ Încarcă o salvare", "↑ Import save")) +
+      "</div></section>";
+  }
   const y = changed ? 0 : sheet.scrollTop;
   set(
     sheet,
@@ -1421,8 +1474,27 @@ function menu() {
 function jPlus(level: number, j: number) {
   return level ? j + 1 : j;
 }
+let shownSaveError = "";
 function save() {
-  localStorage.setItem(key, JSON.stringify(g));
+  saves.save(g);
+  const problem = saves.status;
+  if (
+    problem !== shownSaveError &&
+    ["blocked", "conflict", "invalid"].includes(problem)
+  ) {
+    shownSaveError = problem;
+    notify(
+      problem === "conflict"
+        ? tr(
+            "Progres salvat în altă filă. Redeschide jocul.",
+            "Another tab saved. Reopen the game.",
+          )
+        : tr(
+            "Progresul nou nu s-a salvat. Verifică Setări.",
+            "New progress was not saved. Check Settings.",
+          ),
+    );
+  }
 }
 function close() {
   panel = "";
@@ -1479,7 +1551,6 @@ function choose(i: number) {
     notify(tr("Post mutat", "Station moved"));
   }
 }
-const keyForSave = key;
 document.onclick = (e) => {
   const id = (e.target as Element).closest("button")?.dataset.id;
   if (film) {
@@ -1545,8 +1616,11 @@ document.onclick = (e) => {
           )
         )
           return;
-        localStorage.setItem(keyForSave + ".previous", JSON.stringify(g));
-        localStorage.setItem(keyForSave, JSON.stringify(state));
+        if (!saves.replace(state)) {
+          close();
+          notify(tr("Salvarea nu a putut fi scrisă", "Could not write save"));
+          return;
+        }
         // The outgoing visibilitychange handler must also see the imported state.
         Object.assign(g, state);
         window.location.reload();
@@ -1559,10 +1633,10 @@ document.onclick = (e) => {
   } else if (key === "close") close();
   else if (key === "lang") {
     en = !en;
-    localStorage.lang8 = en ? "en" : "ro";
+    setSetting("lang8", en ? "en" : "ro");
   } else if (key === "sound") {
     sound = !sound;
-    localStorage.snd8 = sound ? "on" : "off";
+    setSetting("snd8", sound ? "on" : "off");
   } else if (key === "film") {
     close();
     film = true;
@@ -1717,7 +1791,15 @@ document.onvisibilitychange = () => {
     wake();
   }
 };
+window.addEventListener("pagehide", save);
+const resumedStatus = saves.status;
 wake();
+if (resumedStatus === "recovered")
+  notify(tr("Progres recuperat din copie", "Progress recovered from backup"));
+if (resumedStatus === "damaged") {
+  panel = "settings";
+  render();
+}
 world(g, arrive, choose, quick)
   .then((w) => {
     view = w;

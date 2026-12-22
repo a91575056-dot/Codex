@@ -1,4 +1,5 @@
 import { badge, station } from "./badges";
+import { studioPost } from "./studio";
 import kitUrl from "../v12/atelier.glb?url";
 import {
   createElement,
@@ -41,6 +42,7 @@ export async function world(
   scene.add(new T.HemisphereLight(0xfff8ed, 0xffc699, 1.75), sun, glow);
   const loader = new GLTFLoader();
   const design = document.body.dataset.design || "B";
+  const studio = design === "D";
   const [bakery, kit] = await Promise.all([
     loader.loadAsync("/bakery.glb"),
     loader.loadAsync(kitUrl),
@@ -111,7 +113,7 @@ export async function world(
       actors[i] = rig ? new Actor(rig[0], i, rig[1]) : new Doll(i);
       const root = actors[i].root;
       if (rig) root.scale.setScalar(design === "A" ? 0.94 : 1.24);
-      if (i === 0 && rig) {
+      if (i === 0 && rig && !studio) {
         const toque = kit.scene.getObjectByName("Toque")!.clone();
         toque.position.y = 1.68;
         root.add(toque);
@@ -132,6 +134,11 @@ export async function world(
     place = -1,
     cinema = false;
 
+  if (studio) {
+    sun.position.set(-5, 9, 6);
+    sun.color.setHex(0xffe4c3);
+    sun.intensity = 1.65;
+  }
   const tone = design === "A" ? 1 : design === "C" ? 2 : 0;
   sun.color.setHex([0xffe6c0, 0xffd2b2, 0xd4ddff][tone]);
   renderer.outputColorSpace = T.SRGBColorSpace;
@@ -140,8 +147,20 @@ export async function world(
   let panX = 0,
     panZ = 0,
     scale = 1;
-  let angle = design === "A" ? 0.61 : design === "C" ? -0.34 : 0.11,
-    pitch = design === "A" ? 1.03 : design === "C" ? 0.42 : 0.66,
+  let angle = studio
+      ? 0.31
+      : design === "A"
+        ? 0.61
+        : design === "C"
+          ? -0.34
+          : 0.11,
+    pitch = studio
+      ? 0.71
+      : design === "A"
+        ? 1.03
+        : design === "C"
+          ? 0.42
+          : 0.66,
     zoom = design === "A" ? 1.08 : design === "C" ? 1.25 : 1.125,
     dpr = Math.min(1.6, devicePixelRatio);
   const sceneRoot = new T.Group();
@@ -341,6 +360,73 @@ export async function world(
     half = stages[k].width / 2;
     boxes = blocks(g);
     targets = g.slots.slice(0, k >= 3 ? 6 : 5).map((_, i) => post(g, i));
+    if (studio && k < 3) {
+      const wall = [0xe2d1b8, 0x889e90, 0x9c8594][g.wall];
+      scene.background = new T.Color(0x34453c);
+      box(0, -0.53, 0, 90, 0.14, 80, 0x34453c);
+      box(0, -0.22, 0, half * 2 + 0.4, 0.3, 8.42, 0x2b352d);
+      box(0, -0.07, 0, half * 2, 0.11, 8.12, 0x82786a);
+      const width = (half * 2) / 12;
+      for (let x = 0; x < 12; x++)
+        for (let z = 0; z < 13; z++) {
+          const floorColors =
+            g.floor === 1
+              ? [0xae8d68, 0xb89a74, 0xbd9f79]
+              : g.floor === 2
+                ? [0xcac1b2, 0xc4bfb1, 0xbdb6a6]
+                : [0xb7af9f, 0xc2bcae, 0xc0b6a5];
+          box(
+            -half + width * (x + 0.5),
+            -0.019,
+            (z - 6) * 0.616,
+            width - 0.014,
+            0.026,
+            0.6,
+            floorColors[(x + z * 5) % 3],
+          );
+        }
+      box(0, 1.61, -4.04, half * 2, 3.21, 0.19, wall);
+      box(0, 0.84, -3.928, half * 2, 1.61, 0.038, 0xbcb5a8);
+      for (const y of [0.25, 0.51, 0.77, 1.03, 1.29, 1.55])
+        box(0, y, -3.904, half * 2, 0.018, 0.021, 0xd8d2c4);
+      for (let i = -half + 0.27; i < half; i += 0.48)
+        box(i, 0.84, -3.903, 0.014, 1.61, 0.023, 0xd8d2c4);
+      for (const x of [-half + 1.3, half - 1.3]) {
+        box(x, 2.11, -3.876, 1.93, 1.71, 0.074, 0x2b3a32);
+        box(x, 2.1, -3.83, 1.77, 1.55, 0.025, 0xa4bcc1);
+        for (const dx of [-0.54, 0.54])
+          box(x + dx, 2.1, -3.795, 0.043, 1.54, 0.029, 0x47575a);
+        for (const y of [1.68, 2.12, 2.56])
+          box(x, y, -3.792, 1.79, 0.039, 0.032, 0x47575a);
+        box(x, 1.24, -3.78, 2.02, 0.071, 0.23, 0xb7a991);
+      }
+      box(-half, 0.46, -0.2, 0.12, 0.95, 7.7, 0x687b68);
+      box(half, 0.31, -0.32, 0.12, 0.64, 7.3, 0x687b68);
+      for (const x of [-half + 0.32, half - 0.32])
+        box(x, 1.45, -3.72, 0.16, 2.9, 0.23, 0x333f38);
+      banner(["M I E Z", "M O R I", "L U N A"][g.brand], 0, 2.89, -3.75, 1.76);
+      targets.forEach(({ x, z }, i) => {
+        if (!available(g, i)) return;
+        studioPost(
+          sceneRoot,
+          i,
+          x,
+          z,
+          g.turns[i],
+          Boolean(g.modules & (1 << i)),
+          k,
+        );
+        if (g.staff & (1 << i)) {
+          const w = new Walker({ x, z: z + (z > 1 ? -1 : 1) });
+          w.x += 0.46;
+          w.yaw = z > 1 ? 0 : Math.PI;
+          workers.push({ w, id: i });
+        }
+      });
+      glow.position.set(targets[2].x, 1.08, targets[2].z + 0.63);
+      glow.intensity = 2.1;
+      return;
+    }
     if (k < 2 || g.floor) {
       const planks = [
         [0xe1a363, 0xeab173, 0xe6a76c],

@@ -1050,4 +1050,101 @@ dialog[open] > .row:first-child ~ * {
     font-size: 11px;
   }
 }
-header [data-id="ledger"]{display:flex;align-items:center;gap:4px;width:auto;padding:5px 9px;font-size:17px}header [data-id="ledger"] svg{width:21px}.rates{display:flex;align-items:center;gap:5px;margin:8px 0}.rates button{padding:5px;min-height:44px;flex:1}.rates button:disabled{background:#336751;color:white;opacity:1}
+header [data-id="ledger"] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  padding: 5px 9px;
+  font-size: 17px;
+}
+header [data-id="ledger"] svg {
+  width: 21px;
+}
+.rates {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 8px 0;
+}
+.rates button {
+  padding: 5px;
+  min-height: 44px;
+  flex: 1;
+}
+.rates button:disabled {
+  background: #336751;
+  color: white;
+  opacity: 1;
+}
+
+.save-box {
+  margin-top: 1.15rem;
+  padding: 0.8rem;
+  border-radius: 12px;
+  background: #253c32;
+  color: #fff4dc;
+}
+.save-box h3 {
+  margin-top: 0;
+}
+.save-box p {
+  color: #e2dbc8;
+}
+
+/* Atelier finish: quiet controls leave room for the new scene and keep V13 actions. */
+body[data-design="D"] {
+  --deep: #23332b;
+  --ink: #263a31;
+  --paper: #f1e8d7;
+  --cream: #f7ecda;
+  --gold: #e5b373;
+  --pop: #eac28c;
+  background: #35453d;
+}
+body[data-design="D"]:before {
+  background: linear-gradient(
+    #161f1ab8,
+    transparent 19%,
+    transparent 71%,
+    #14211b9c
+  );
+}
+body[data-design="D"] :is(header button, footer .belt) {
+  background: #23332beb;
+}
+body[data-design="D"] .goal {
+  background: #eee5d5;
+  color: #324437;
+  box-shadow: 0 3px 8px #19241d35;
+}
+body[data-design="D"] .actions button:first-child {
+  background: #eac28c;
+  color: #32281c;
+  border-radius: 14px;
+  box-shadow: 0 4px 9px #101c1570;
+}
+body[data-design="D"] main .pin,
+body[data-design="D"] main .pin.next {
+  border: 1px solid #e8dcc852;
+  background: #22352bec;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px #17231b68;
+}
+body[data-design="D"] main .pin .badge,
+body[data-design="D"] main .pin.next .badge {
+  width: 25px;
+  height: 25px;
+  filter: none;
+}
+body[data-design="D"] main .pin.next {
+  border-color: #ffce8b;
+}
+body[data-design="D"] main .pin.next::after {
+  display: none;
+}
+body[data-design="D"] dialog {
+  background: #f2e8d6;
+  box-shadow: 0 16px 64px #14241c85;
+  color: #293a30;
+}
