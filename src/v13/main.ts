@@ -1,5 +1,6 @@
 import { net, dayOf, margin, movement, costs, wage } from "./finance";
 import { rival, ticket } from "./market";
+import { productionRail } from "./flow";
 import { source } from "./production";
 import { district } from "./district";
 import { backup, readBackup } from "./game";
@@ -415,10 +416,45 @@ function render() {
     !!g.shift;
   if (guideMode === "on" && g.stage > 0) rememberGuide("done");
   document.body.classList.toggle("starter", Boolean(step || congrats));
+  const materials = en
+    ? ["Flour", "Dough", "Baked", "Packed", "Sold"]
+    : ["Făină", "Aluat", "Copt", "Cutii", "Vândut"];
+  const chain =
+    !loc && !portrait
+      ? '<div class="production-rail" aria-label="' +
+        tr("Lanțul de producție", "Production chain") +
+        '">' +
+        productionRail(g)
+          .map(({ count, running }, i) => {
+            const body =
+              "<span>" + materials[i] + "</span><b>" + count + "</b>";
+            const active = running ? ' data-running="true"' : "";
+            if (!step && !congrats && i < 4)
+              return (
+                '<button data-id="use:' +
+                [1, 2, 4, 3][i] +
+                '" aria-label="' +
+                materials[i] +
+                ": " +
+                count +
+                " · " +
+                buttons()[[1, 2, 4, 3][i]] +
+                '"' +
+                active +
+                ">" +
+                body +
+                "</button>"
+              );
+            return "<div" + active + ">" + body + "</div>";
+          })
+          .join("") +
+        "</div>"
+      : "";
   const guideCard = step
     ? `<section class="start-card" aria-label="${tr("Prima vânzare ghidată", "Guided first sale")}">
         <div class="start-top"><span>${tr("PRIMA TURĂ", "FIRST SHIFT")} · ${tr("PASUL", "STEP")} ${step.step} / 4</span>${button("guide-off", tr("Ascunde ghidul", "Hide guide"))}</div>
         <h2>${tr(...step.title)}</h2><p>${tr(...step.help)}</p>
+        ${chain}
         <div class="start-track" aria-hidden="true">${[1, 2, 3, 4].map((n) => `<i class="${n <= step.step ? "reached" : ""}"></i>`).join("")}</div>
         ${
           step.needsPrice
@@ -498,6 +534,7 @@ function render() {
         : placing >= 0
           ? `<strong>${tr("Trage pe podea sau atinge +", "Drag onto floor or tap +")}</strong>${button("cancel", tr("Anulează", "Cancel"))}`
           : `<div class="order">${service}<small>${g.contract ? (g.vip ? "VIP " : "") + g.contract + " × " + recipes()[g.grade] + " · " + (g.deadline - g.time) + "s" : g.stage && !loc ? weather() + " · ★ " + g.stars : ""}</small></div>
+ ${chain}
  <div class="belt">${loc ? status : [g.raw, ...g.bins.map((a) => a.length)].map((v, j) => button("use:" + [1, 2, 4, 3][j], badge((["sack", "bowl", "bun", "box"] as const)[j]) + v)).join("")}</div>
  <div class="actions">${button(near && !guide ? (!loc && g.repeats[idx] ? "stop:" + idx : "work") : "fast:" + idx, cta, !!near && !guide && delay > 0 && !!(loc || !g.repeats[idx]))}${loc ? "" : button("batch", "×" + g.batch)}${button("posts", tr("Posturi", "Stations"))}${near ? button("machine", tr("Echipă", "Crew")) : ""}</div>
  <nav>${button("grow", badge("grow") + tr("Atelier", "Workshop"))}${g.stage ? button("trade", badge("trade") + tr("Piață", "Market")) : ""}${button("map", badge("map") + tr("Hartă", "Map"))}${button("hub", badge("dial") + tr("Meniu", "Menu"))}</nav>`),

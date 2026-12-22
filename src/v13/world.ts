@@ -1,4 +1,5 @@
 import { badge, station } from "./badges";
+import { materialRuns, readRuns, type MaterialRun } from "./flow";
 import { studioPost } from "./studio";
 import kitUrl from "../v12/atelier.glb?url";
 import {
@@ -210,6 +211,11 @@ export async function world(
     return w;
   });
 
+  const guestRoute = Array.from({ length: 4 }, () => "");
+  const guestStart = Array.from({ length: 4 }, () => 0);
+  const outgoing = new Walker({ x: 0, z: 0 });
+  let servedUntil = 0;
+  let knownLine = g.line.slice();
   let built = 0;
   const building: T.Object3D[] = [];
   function piece(name: string, x: number, y: number, z: number, scale = 1) {
@@ -230,20 +236,158 @@ export async function world(
     scene.add(inst);
     return inst;
   }
+  function materialMesh(geo: T.BufferGeometry, color: number) {
+    const inst = new T.InstancedMesh(
+      geo,
+      new T.MeshStandardMaterial({ color, roughness: 0.83 }),
+      20,
+    );
+    inst.count = 0;
+    inst.frustumCulled = false;
+    scene.add(inst);
+    return inst;
+  }
   const goods = ["Bread0", "Bread1", "Bread2", "Parcel"].map(stock);
+  const sackGeo = new T.SphereGeometry(1, 16, 10);
+  const sackPos = sackGeo.attributes.position;
+  for (let i = 0; i < sackPos.count; i++) {
+    const y = sackPos.getY(i);
+    const width = 1 - Math.max(0, y) * 0.39;
+    sackPos.setXYZ(
+      i,
+      sackPos.getX(i) * width * 0.17,
+      Math.max(-0.8, y) * 0.218,
+      sackPos.getZ(i) * width * 0.135,
+    );
+  }
+  sackGeo.computeVertexNormals();
+  goods.push(
+    materialMesh(sackGeo, 0xc5a473),
+    materialMesh(
+      new T.SphereGeometry(1, 16, 9).scale(0.21, 0.11, 0.15),
+      0xffdab1,
+    ),
+  );
+  function cartGeometry(metal: boolean) {
+    const parts: T.BufferGeometry[] = [];
+    function bar(
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      h: number,
+      d: number,
+    ) {
+      parts.push(new T.BoxGeometry(w, h, d).translate(x, y, z));
+    }
+    if (!metal) {
+      bar(0, 0.67, 0, 0.56, 0.06, 0.94);
+      bar(0, 0.23, 0, 0.52, 0.05, 0.89);
+    } else {
+      bar(0, 0.83, -0.42, 0.47, 0.035, 0.035);
+      for (const x of [-0.21, 0.21])
+        for (const z of [-0.4, 0.4]) {
+          bar(x, 0.42, z, 0.038, 0.66, 0.038);
+          parts.push(
+            new T.CylinderGeometry(0.085, 0.085, 0.05, 10)
+              .rotateZ(Math.PI / 2)
+              .translate(x, 0.09, z),
+          );
+        }
+    }
+    const geometry = mergeGeometries(parts, false)!;
+    for (const p of parts) p.dispose();
+    return geometry;
+  }
+  const cart = [
+    materialMesh(cartGeometry(false), 0x946541),
+    materialMesh(cartGeometry(true), 0x324b41),
+  ];
+  let flowStamps = readRuns(g);
+  const trips: (MaterialRun & { start: number; path: Pt[] })[] = [];
+  const guestHandoff: { until: number; x: number; z: number } = {
+    until: 0,
+    x: 0,
+    z: 0,
+  };
   const unit = new T.Object3D();
   let delivery: Walker | undefined,
     lastJob = -1;
 
   function goodsFrame(t: number) {
-    for (const pool of goods) pool.count = 0;
+    for (const pool of [...goods, ...cart]) pool.count = 0;
     if (venue) return;
-    function add(kind: number, x: number, y: number, z: number) {
+    function add(kind: number, x: number, y: number, z: number, size = 1) {
       const m = goods[kind];
       if (m.count === 20) return;
       unit.position.set(x, y, z);
+      unit.rotation.y = 0;
+      unit.scale.setScalar(size);
       unit.updateMatrix();
       m.setMatrixAt(m.count++, unit.matrix);
+    }
+    if (studio) {
+      for (const event of materialRuns(g, flowStamps)) {
+        const a = event.from < 0 ? { x: -0.1, z: 1.1 } : targets[event.from];
+        const b = targets[event.to];
+        if (!a || !b) continue;
+        const dock = (p: Pt) => ({ x: p.x, z: p.z + (p.z > 1 ? -1 : 1) });
+        const from = dock(a);
+        const path = route(from, dock(b), boxes, half);
+        if (path.length)
+          trips.push({ ...event, start: t, path: [from, ...path] });
+      }
+      flowStamps = readRuns(g);
+      for (let i = trips.length - 1; i >= 0; i--) {
+        const tr = trips[i];
+        const progress = (t - tr.start) / 2250;
+        if (progress >= 1) {
+          trips.splice(i, 1);
+          continue;
+        }
+        const segment = progress * (tr.path.length - 1);
+        const a = tr.path[Math.floor(segment)],
+          b = tr.path[Math.floor(segment) + 1];
+        const x = T.MathUtils.lerp(a.x, b.x, segment % 1),
+          z = T.MathUtils.lerp(a.z, b.z, segment % 1);
+        const angle = Math.atan2(b.x - a.x, b.z - a.z);
+        unit.position.set(x, 0, z);
+        unit.scale.setScalar(1);
+        unit.rotation.y = angle;
+        unit.updateMatrix();
+        for (const m of cart)
+          if (m.count < 20) m.setMatrixAt(m.count++, unit.matrix);
+        // Draw only a few pieces from the real batch, lined up on the trolley.
+        const shown = Math.min(3, tr.amount);
+        for (let j = 0; j < shown; j++) {
+          const along = (j - (shown - 1) / 2) * 0.25;
+          add(
+            tr.kind,
+            x + Math.sin(angle) * along,
+            tr.kind === 4 ? 0.89 : 0.78,
+            z + Math.cos(angle) * along,
+            0.84,
+          );
+        }
+      }
+      for (const [i, kind] of [
+        [1, 5],
+        [2, -1],
+        [4, 3],
+      ] as const) {
+        const at = targets[i],
+          batch = g.pending[i === 4 ? 3 : i];
+        if (!at || !batch.length || g.jobs[i] <= g.time) continue;
+        add(
+          kind < 0 ? Math.floor(batch[0] / 10) : kind,
+          at.x + Math.sin(t * 0.004) * (i === 1 ? 0.18 : 0.02),
+          i === 2 ? 1.16 : 1.13 + Math.sin(t * 0.007) * 0.025,
+          at.z + 0.49,
+          1.13,
+        );
+      }
+      if (guestHandoff.until > t)
+        add(3, guestHandoff.x, 1.12, guestHandoff.z, 1.08);
     }
     for (let j = 0; j < 3; j++) {
       const p = targets[[1, 2, 4][j]];
@@ -251,14 +395,14 @@ export async function world(
         .slice(0, 4)
         .forEach((q, n) =>
           add(
-            j === 2 ? 3 : q,
+            j === 2 ? 3 : studio && j === 0 ? 5 : q,
             p.x + (n % 2) * 0.39 - 0.64,
             j === 1 ? (g.stage === 0 ? 1.75 : 2.12) : 1.05,
             p.z + 0.29 - Math.floor(n / 2) * 0.31,
           ),
         );
     }
-    if (player.walking && acting && goal > 0)
+    if (!studio && player.walking && acting && goal > 0)
       add(
         goal === 3 || goal === 5 ? 3 : g.recipe,
         player.x + 0.39 * Math.sin(player.yaw),
@@ -281,12 +425,18 @@ export async function world(
         shop.z,
       );
     for (let j = 0; j < Math.min(4, Math.ceil(g.raw / 3)); j++)
-      add(3, targets[0].x - 0.56 + j * 0.36, 1.33, targets[0].z + 0.22);
+      add(
+        studio ? 4 : 3,
+        targets[0].x - 0.56 + j * 0.36,
+        studio ? 1.12 : 1.33,
+        targets[0].z + 0.27,
+      );
     if (g.stage >= 3 && g.bins[2].length) {
       const p = targets[5];
       add(3, p.x - 0.67 + (1.34 * (t % 2500)) / 2500, 1.08, p.z);
     }
-    for (const m of goods) if (m.count) m.instanceMatrix.needsUpdate = true;
+    for (const m of [...goods, ...cart])
+      if (m.count) m.instanceMatrix.needsUpdate = true;
   }
   let sale = 0,
     previous = g.sold;
@@ -768,6 +918,11 @@ export async function world(
     delivery = undefined;
     lastJob = -1;
     targets = [];
+    trips.length = 0;
+    flowStamps = readRuns(g);
+    servedUntil = guestHandoff.until = 0;
+    guestRoute.fill("");
+    knownLine = g.line.slice();
     labels.replaceChildren();
     building.length = 0;
     sceneRoot.clear();
@@ -1054,7 +1209,6 @@ export async function world(
       }
       a.sync(w, dt, venue === 1 ? -1 : g.recipe, undefined, 0, 121);
     });
-    goodsFrame(t);
     vapour.visible = !venue && g.jobs[2] > g.time;
     if (vapour.visible) {
       glow.intensity = 4 + Math.sin(t * 0.018);
@@ -1078,16 +1232,65 @@ export async function world(
       if (previous !== g.sold) {
         sale = t;
         previous = g.sold;
+        if (studio && g.jobs[3] > g.time) {
+          const soldIndex = knownLine.findIndex(
+            (guest) => !g.line.includes(guest),
+          );
+          if (soldIndex >= 0 && soldIndex < guests.length) {
+            const prior = guests[soldIndex];
+            outgoing.x = prior.x;
+            outgoing.z = prior.z;
+            outgoing.facing = outgoing.yaw = Math.PI * 0.5;
+            outgoing.speed = 1.67;
+            outgoing.path = [{ x: half + 0.4, z: 3.48 }];
+            servedUntil = t + 3400;
+          }
+        }
       }
+      knownLine = g.line.slice();
+      if (studio && outgoing.walking && servedUntil > t) {
+        outgoing.move(dt);
+        actor(12).sync(
+          outgoing,
+          dt,
+          undefined,
+          t - sale < 330 ? "cheer" : "look",
+          0,
+          121,
+        );
+        guestHandoff.x = outgoing.x + Math.sin(outgoing.yaw) * 0.27;
+        guestHandoff.z = outgoing.z + Math.cos(outgoing.yaw) * 0.27;
+        guestHandoff.until = t + 100;
+      } else if (actors[12]) actors[12].root.visible = false;
       guests.forEach((guest, j) => {
         const id = [8, 7, 10, 11][j];
         if (!g.line[j]) {
           if (actors[id]) actors[id].root.visible = false;
+          guestRoute[j] = "";
           return;
         }
-        guest.x =
-          targets[3].x + 0.91 - j * 0.68 + Math.sin(t * 0.001 + j) * 0.045;
-        guest.z = 3.32 + Math.max(0, 1 - (t - sale) / 1000) * 0.18;
+        const px = targets[3].x + 0.91 - j * 0.68;
+        if (studio) {
+          const customer = g.line[j];
+          const key = customer.arrival + ":" + customer.kind;
+          if (guestRoute[j] !== key) {
+            const oldSlot = guestRoute.indexOf(key);
+            const oldX =
+              oldSlot < 0 ? -half + 0.14 + j * 0.35 : guests[oldSlot].x;
+            guestRoute[j] = key;
+            guestStart[j] = t;
+            guest.x = oldX;
+            guest.z = 3.42;
+            guest.yaw = guest.facing = Math.PI / 2;
+            guest.speed = 2.15;
+            guest.path = [{ x: px, z: 3.32 }];
+          }
+          guest.move(dt);
+          if (!guest.walking) guest.facing = Math.PI;
+        } else {
+          guest.x = px + Math.sin(t * 0.001 + j) * 0.045;
+          guest.z = 3.32 + Math.max(0, 1 - (t - sale) / 1000) * 0.18;
+        }
         actor(id).sync(
           guest,
           dt,
@@ -1098,6 +1301,7 @@ export async function world(
         );
       });
     }
+    goodsFrame(t);
     marker.visible = player.walking && !cinema;
     const a = closeView
       ? player.yaw + 0.23
@@ -1126,7 +1330,12 @@ export async function world(
     renderer.render(scene, camera);
     const r = canvas.getBoundingClientRect();
     const front = g.line[0];
-    if (front && !venue && !cinema) {
+    if (
+      front &&
+      !venue &&
+      !cinema &&
+      (!studio || !guests[0].walking || t - guestStart[0] > 800)
+    ) {
       target.set(guests[0].x, 2.01, guests[0].z).project(camera);
       order.style.transform =
         "translate(" +

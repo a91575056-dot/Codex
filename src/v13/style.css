@@ -1340,3 +1340,43 @@ footer .start-card p {
   border-radius: 0;
   box-shadow: none;
 }
+.production-rail {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin: 6px 0 3px;
+  color: #f7e2c0;
+}
+.production-rail > :is(div, button) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 8px;
+  border: 1px solid #f1d7a926;
+  background: #203229;
+  padding: 3px 2px;
+  line-height: 1.25;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.production-rail > [data-running] {
+  border-color: #efc17c;
+  background: #59452a;
+  color: #fff0cf;
+}
+.production-rail b {
+  font-size: 15px;
+}
+footer:has(> .production-rail) > .belt {
+  display: none;
+}
+
+.production-rail > button {
+  min-height: 42px;
+  font: inherit;
+  font-size: 11px;
+  color: inherit;
+  text-shadow: none;
+  padding: 3px 2px;
+}
