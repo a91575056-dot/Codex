@@ -63,6 +63,10 @@ try {
     await finger("touchMove", d.x + d.width / 2, d.y + d.height / 2);
     await finger("touchEnd");
   }
+  // This regression exercises the full dashboard. The real first-use flow has its own test.
+  await p.addInitScript(() => {
+    localStorage.setItem("miez.guide.first-sale", "off");
+  });
   await p.goto(url);
   await ready();
   await shot("01-workshop");

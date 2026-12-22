@@ -1159,3 +1159,184 @@ body[data-design="D"] dialog {
 .cast-portrait canvas {
   top: 0;
 }
+
+/* First shift: one real action at a time, with the rest reachable from Menu. */
+.start-card {
+  width: 100%;
+  border-radius: 19px;
+  background: #1e2d26f7;
+  color: #fdf2df;
+  border: 1px solid #eacf9d45;
+  padding: 12px 13px 10px;
+  box-shadow: 0 14px 38px #0b151187;
+  font:
+    600 13px "Manrope Variable",
+    sans-serif;
+}
+.start-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+}
+.start-top > span {
+  color: #eac28c;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+.start-top > button {
+  min-height: 34px;
+  background: transparent;
+  color: #dbd2c5;
+  font-size: 11px;
+  text-decoration: underline;
+  padding: 2px 3px;
+  text-shadow: none;
+}
+.start-card h2 {
+  font-size: 20px;
+  line-height: 1.12;
+  letter-spacing: -0.028em;
+  margin: 6px 0 4px;
+}
+.start-card p {
+  color: #dfd9cb;
+  font-size: 12px;
+  line-height: 1.42;
+  margin: 0 0 8px;
+  display: block;
+}
+.start-track {
+  display: flex;
+  gap: 4px;
+  margin: 7px 0;
+}
+.start-track i {
+  height: 3px;
+  flex: 1;
+  background: #87967e65;
+  border-radius: 5px;
+}
+.start-track .reached {
+  background: #eac28c;
+}
+.start-card > button {
+  width: 100%;
+  border-radius: 11px;
+  background: #eac28c;
+  color: #25281f;
+  text-shadow: none;
+  font-weight: 800;
+}
+.start-card > button:disabled {
+  background: #3f5146;
+  color: #fcf1df;
+  opacity: 1;
+}
+.start-card > button[data-id="hub"] {
+  margin-top: 4px;
+  min-height: 34px;
+  background: transparent;
+  color: #eae1d1;
+  font-size: 12px;
+  font-weight: 600;
+}
+.starter .goal,
+.starter header [data-id="journal"] {
+  display: none;
+}
+.starter main .pin:not(.tutorial-visible) {
+  visibility: hidden;
+}
+.starter main .pin.tutorial-visible::before {
+  content: attr(data-station-name);
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 4px);
+  transform: translateX(-50%);
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: #18271ff1;
+  color: #fff4d9;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.starter footer {
+  bottom: max(9px, env(safe-area-inset-bottom));
+}
+.menu-hub {
+  display: grid;
+  gap: 5px;
+  margin: 12px 0;
+}
+.menu-hub button {
+  width: 100%;
+  min-height: 57px;
+  justify-content: space-between;
+  text-align: left;
+  border-radius: 12px;
+  background: #25382e;
+  color: #fff3de;
+  padding: 8px 12px;
+}
+.menu-hub button > span {
+  display: block;
+  min-width: 0;
+}
+.menu-hub button strong {
+  display: block;
+  font:
+    750 14px "Manrope Variable",
+    sans-serif;
+  letter-spacing: 0;
+}
+.menu-hub button small {
+  display: block;
+  font-size: 11px;
+  color: #ddd7ca;
+  margin-top: 2px;
+}
+header button[data-id="settings"] > span,
+.ledger-name > span {
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+header .ledger-name b {
+  background: none;
+  padding: 0;
+  font-size: 13px;
+}
+header button[data-id="settings"],
+header .ledger-name {
+  border-radius: 12px;
+  padding-inline: 6px;
+}
+footer .actions button[data-id="posts"],
+footer .actions button[data-id="machine"] {
+  font-size: 11px;
+}
+@media (max-width: 340px) {
+  header button[data-id="settings"] .badge,
+  .ledger-name .badge {
+    display: none;
+  }
+  .start-card {
+    padding: 9px 10px 6px;
+  }
+  .start-card h2 {
+    font-size: 17px;
+  }
+}
+footer .start-card p {
+  position: static;
+  white-space: normal;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}

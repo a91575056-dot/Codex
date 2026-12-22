@@ -4,6 +4,7 @@ import { source } from "./production";
 import { district } from "./district";
 import { backup, readBackup } from "./game";
 import { openGameSave } from "./save-store";
+import { firstShift } from "./first-shift";
 let page = 0,
   sku = 1,
   spin = 0,
@@ -79,6 +80,13 @@ function setSetting(key: string, value: string) {
     storage?.setItem(key, value);
   } catch {}
 }
+const guideKey = "miez.guide.first-sale";
+let guideMode = getSetting(guideKey) ?? "";
+function rememberGuide(value: string) {
+  guideMode = value;
+  setSetting(guideKey, value);
+}
+if (!guideMode && !g.stage && !g.sold) rememberGuide("on");
 const head = document.querySelector("header")!,
   foot = document.querySelector("footer")!,
   sheet = document.querySelector("dialog")!,
@@ -395,14 +403,63 @@ function render() {
     ready = quests.filter((t) => !t.paid && t.value === t.goal).length;
   set(
     head,
-    `<div class="brand">${location()}<small>${loc ? "LV " + b.level : stagesText()[g.stage]}</small></div><button data-id="ledger">${badge("coin")}${cash(g.cash)}</button>${button("settings", badge("dial"))}${button("journal", badge("cup") + "<div>LV " + (1 + Math.floor(g.xp / 100)) + '<progress max="100" value="' + (g.xp % 100) + '"></progress></div>' + (ready ? "<em>" + ready + "</em>" : ""))}<div class="goal">${objective()}</div>`,
+    `<div class="brand">${location()}<small>${loc ? "LV " + b.level : stagesText()[g.stage]}</small></div><button class="ledger-name" data-id="ledger">${badge("coin")}<span>${tr("Sold", "Balance")} <b>${cash(g.cash)}</b></span></button>${button("settings", badge("dial") + "<span>" + tr("Setări", "Settings") + "</span>")}${button("journal", badge("cup") + "<div>" + tr("Misiuni", "Goals") + "<small> · LV " + (1 + Math.floor(g.xp / 100)) + "</small>" + '<progress max="100" value="' + (g.xp % 100) + '"></progress></div>' + (ready ? "<em>" + ready + "</em>" : ""))}<div class="goal">${objective()}</div>`,
   );
+  const step = !loc && !portrait && guideMode === "on" ? firstShift(g) : null;
+  const congrats =
+    !loc &&
+    !portrait &&
+    guideMode === "on" &&
+    !!g.sold &&
+    !g.stage &&
+    !!g.shift;
+  if (guideMode === "on" && g.stage > 0) rememberGuide("done");
+  document.body.classList.toggle("starter", Boolean(step || congrats));
+  const guideCard = step
+    ? `<section class="start-card" aria-label="${tr("Prima vânzare ghidată", "Guided first sale")}">
+        <div class="start-top"><span>${tr("PRIMA TURĂ", "FIRST SHIFT")} · ${tr("PASUL", "STEP")} ${step.step} / 4</span>${button("guide-off", tr("Ascunde ghidul", "Hide guide"))}</div>
+        <h2>${tr(...step.title)}</h2><p>${tr(...step.help)}</p>
+        <div class="start-track" aria-hidden="true">${[1, 2, 3, 4].map((n) => `<i class="${n <= step.step ? "reached" : ""}"></i>`).join("")}</div>
+        ${
+          step.needsPrice
+            ? button("ledger", tr("Bani și prețuri", "Money & prices"))
+            : button(
+                "guide-act:" + step.id,
+                !view
+                  ? tr("Se încarcă atelierul…", "Loading workshop…")
+                  : step.seconds
+                    ? tr("În lucru", "Working") + " · " + step.seconds + " s"
+                    : step.waitingForGuest
+                      ? tr("Aștept un client…", "Waiting for a customer…")
+                      : tr(...step.action),
+                !view || !!step.seconds || Boolean(step.waitingForGuest),
+              )
+        }
+        ${button("hub", tr("Deschide meniul", "Open menu"))}
+      </section>`
+    : congrats
+      ? `<section class="start-card" aria-label="${tr("Prima vânzare terminată", "First sale complete")}">
+        <div class="start-top"><span>${tr("PRIMA TURĂ · GATA", "FIRST SHIFT · COMPLETE")}</span></div>
+        <h2>${tr("Ai vândut prima pâine", "You sold your first loaf")}</h2>
+        <p>${tr("Mai produ o tură sau intră în Atelier pentru utilaje, angajați și extindere.", "Run another batch, or open Workshop for machines, staff and expansion.")}</p>
+        ${button("guide-done", tr("Continuă jocul", "Continue playing"))}
+        ${button("hub", tr("Deschide meniul", "Open menu"))}
+      </section>`
+      : "";
   document
     .querySelectorAll("main .pin")
     .forEach(
       (el, j) => (
-        el.classList.toggle("next", j === next),
-        el.setAttribute("aria-label", names()[j]),
+        el.classList.toggle("next", j === (step?.id ?? next)),
+        el.classList.toggle("tutorial-visible", j === step?.id),
+        el.setAttribute(
+          "aria-label",
+          j === 1 && !loc ? tr("Mixer", "Mixer") : names()[j],
+        ),
+        el.setAttribute(
+          "data-station-name",
+          j === 1 && !loc ? tr("Mixer", "Mixer") : names()[j],
+        ),
         el.setAttribute("data-count", String(loc ? "" : g.repeats[j] || ""))
       ),
     );
@@ -432,23 +489,25 @@ function render() {
       );
   set(
     foot,
-    !g.shift
-      ? button(
-          "review",
-          tr("Plan încheiat · redeschide", "Shift complete · reopen"),
-        )
-      : placing >= 0
-        ? `<strong>${tr("Trage pe podea sau atinge +", "Drag onto floor or tap +")}</strong>${button("cancel", tr("Anulează", "Cancel"))}`
-        : `<div class="order">${service}<small>${g.contract ? (g.vip ? "VIP " : "") + g.contract + " × " + recipes()[g.grade] + " · " + (g.deadline - g.time) + "s" : g.stage && !loc ? weather() + " · ★ " + g.stars : ""}</small></div>
+    guideCard ||
+      (!g.shift
+        ? button(
+            "review",
+            tr("Plan încheiat · redeschide", "Shift complete · reopen"),
+          )
+        : placing >= 0
+          ? `<strong>${tr("Trage pe podea sau atinge +", "Drag onto floor or tap +")}</strong>${button("cancel", tr("Anulează", "Cancel"))}`
+          : `<div class="order">${service}<small>${g.contract ? (g.vip ? "VIP " : "") + g.contract + " × " + recipes()[g.grade] + " · " + (g.deadline - g.time) + "s" : g.stage && !loc ? weather() + " · ★ " + g.stars : ""}</small></div>
  <div class="belt">${loc ? status : [g.raw, ...g.bins.map((a) => a.length)].map((v, j) => button("use:" + [1, 2, 4, 3][j], badge((["sack", "bowl", "bun", "box"] as const)[j]) + v)).join("")}</div>
- <div class="actions">${button(near && !guide ? (!loc && g.repeats[idx] ? "stop:" + idx : "work") : "fast:" + idx, cta, !!near && !guide && delay > 0 && !!(loc || !g.repeats[idx]))}${loc ? "" : button("batch", "×" + g.batch)}${button("posts", badge("van"))}${near ? button("machine", badge("chef")) : ""}</div>
- <nav>${button("grow", badge("grow") + tr("Atelier", "Build"))}${g.stage ? button("trade", badge("trade") + tr("Piață", "Market")) : ""}${button("map", badge("map") + tr("Hartă", "Map"))}</nav>`,
+ <div class="actions">${button(near && !guide ? (!loc && g.repeats[idx] ? "stop:" + idx : "work") : "fast:" + idx, cta, !!near && !guide && delay > 0 && !!(loc || !g.repeats[idx]))}${loc ? "" : button("batch", "×" + g.batch)}${button("posts", tr("Posturi", "Stations"))}${near ? button("machine", tr("Echipă", "Crew")) : ""}</div>
+ <nav>${button("grow", badge("grow") + tr("Atelier", "Workshop"))}${g.stage ? button("trade", badge("trade") + tr("Piață", "Market")) : ""}${button("map", badge("map") + tr("Hartă", "Map"))}${button("hub", badge("dial") + tr("Meniu", "Menu"))}</nav>`),
   );
   for (const [id, label] of [
     ["settings", tr("Setări", "Settings")],
     ["posts", tr("Posturi", "Stations")],
     ["machine", tr("Echipament și angajați", "Equipment and staff")],
     ["batch", tr("Loturi per comandă", "Batches per run")],
+    ["hub", tr("Deschide meniul", "Open menu")],
     ["close", tr("Închide", "Close")],
   ]) {
     document
@@ -465,17 +524,18 @@ function render() {
 function menu() {
   const title = (
     {
+      hub: tr("Meniul jocului", "Game menu"),
       catalog: tr("Utilaje", "Equipment"),
       decor: tr("Stil", "Style"),
       team: tr("Echipă", "Team"),
       journal: tr("Jurnal", "Journal"),
       queue: tr("Clienți", "Customers"),
-      posts: tr("Posturi", "Stations"),
+      posts: tr("Posturi de lucru", "Workstations"),
       machine: tr("Echipament", "Equipment"),
-      map: tr("Rețea", "Network"),
-      grow: tr("Dezvoltare", "Growth"),
+      map: tr("Harta locațiilor", "Location map"),
+      grow: tr("Atelier și extindere", "Workshop and expansion"),
       trade: tr("Piață", "Market"),
-      ledger: tr("Casa · ziua ", "Ledger · day ") + dayOf(g),
+      ledger: tr("Bani și prețuri · ziua ", "Money & prices · day ") + dayOf(g),
       settings: tr("Setări", "Settings"),
     } as Record<string, string>
   )[panel];
@@ -484,6 +544,85 @@ function menu() {
     k = g.stage,
     s = stages[k + 1];
   let html = "";
+  if (panel === "hub") {
+    const entries = [
+      [
+        "grow",
+        tr("Atelier și extindere", "Workshop and expansion"),
+        tr(
+          "Utilaje, angajări, îmbunătățiri.",
+          "Machines, hiring and upgrades.",
+        ),
+      ],
+      [
+        "posts",
+        tr("Posturi de lucru", "Workstations"),
+        tr(
+          "Mixer, cuptor, ambalare și tejghea.",
+          "Mixer, oven, packing and counter.",
+        ),
+      ],
+      [
+        "ledger",
+        tr("Bani și prețuri", "Money & prices"),
+        tr(
+          "Ce ai încasat, ce ai cheltuit și cât costă pâinea.",
+          "Sales, expenses and bread prices.",
+        ),
+      ],
+      [
+        "journal",
+        tr("Misiuni", "Goals"),
+        tr(
+          "Obiective și recompense pentru următorul pas.",
+          "Objectives and milestone rewards.",
+        ),
+      ],
+      [
+        "map",
+        tr("Harta locațiilor", "Location map"),
+        tr(
+          "Vezi brutăriile și alte afaceri.",
+          "See bakeries and other businesses.",
+        ),
+      ],
+      [
+        "settings",
+        tr("Setări și salvare", "Settings and saves"),
+        tr(
+          "Salvare, sunet, cameră și limbă.",
+          "Backups, sound, camera and language.",
+        ),
+      ],
+    ];
+    if (g.stage)
+      entries.splice(3, 0, [
+        "trade",
+        tr("Piață și contracte", "Market & contracts"),
+        tr(
+          "Furnizori, oferte și comenzi mari.",
+          "Suppliers, offers and larger orders.",
+        ),
+      ]);
+    html = `<div class="menu-hub">${entries
+      .map(([id, title, help]) =>
+        button(
+          id,
+          "<span><strong>" +
+            title +
+            "</strong><small>" +
+            help +
+            "</small></span>" +
+            icon(ArrowUpRight),
+        ),
+      )
+      .join("")}</div>`;
+    if (!g.stage && !g.sold && guideMode !== "on")
+      html += button(
+        "guide-on",
+        tr("Arată ghidul primei vânzări", "Show the first sale guide"),
+      );
+  }
   if (panel === "ledger") {
     const { pay, space } = costs(g);
     html =
@@ -1473,7 +1612,7 @@ function menu() {
   const y = changed ? 0 : sheet.scrollTop;
   set(
     sheet,
-    `<div class="row">${badge(panel === "journal" ? "cup" : panel === "map" ? "map" : panel === "trade" ? "trade" : "grow")}<strong>${title}</strong>${button("close", icon(X))}</div>${html}`,
+    `<div class="row">${badge(panel === "journal" ? "cup" : panel === "map" ? "map" : panel === "trade" ? "trade" : "grow")}<strong role="heading" aria-level="2">${title}</strong>${button("close", icon(X) + "<span>" + tr("Închide", "Close") + "</span>")}</div>${html}`,
   );
   if (!sheet.open) sheet.showModal();
   sheet.scrollTop = y;
@@ -1570,8 +1709,23 @@ document.onclick = (e) => {
   calendar(g, Date.now());
   const [key, n] = id.split(":"),
     i = Number(n || 0);
+  if (key === "guide-off" || key === "guide-done" || key === "guide-on") {
+    rememberGuide(
+      key === "guide-on" ? "on" : key === "guide-done" ? "done" : "off",
+    );
+    close();
+    render();
+    return;
+  }
+  if (key === "guide-act") {
+    const s = !loc && guideMode === "on" && firstShift(g);
+    if (s && s.id === i && !s.seconds && !s.waitingForGuest && !s.needsPrice)
+      view?.direct(i);
+    return;
+  }
   if (
     [
+      "hub",
       "catalog",
       "decor",
       "team",
@@ -1823,6 +1977,7 @@ world(g, arrive, choose, quick)
   .then((w) => {
     view = w;
     document.body.dataset.ready = "yes";
+    render();
     if (new URLSearchParams(locationSearch()).has("profile"))
       Object.assign(window, { profile13: w.stats });
   })
