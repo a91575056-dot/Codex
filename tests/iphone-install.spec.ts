@@ -74,12 +74,30 @@ test("mobile navigation switches tabs, preserves the screen edge and closes the 
     menu.getByRole("button", { name: "Închide meniul" }),
   ).toBeFocused();
   await page.keyboard.press("Shift+Tab");
-  await expect(menu.locator("a:visible").last()).toBeFocused();
+  await expect(
+    menu.getByRole("button", { name: "Tema dispozitivului" }),
+  ).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).not.toBeVisible();
   await expect(menuButton).toBeFocused();
   await menuButton.click();
-  await swipe(menu, 200, 220, 60, 225);
+  await expect
+    .poll(async () => {
+      const bounds = await menu.boundingBox();
+      return bounds ? Math.round(bounds.y + bounds.height) : null;
+    })
+    .toBe(844);
+  const sheet = (await menu.boundingBox())!;
+  expect(sheet.x).toBeCloseTo(0, 0);
+  expect(sheet.width).toBeCloseTo(390, 0);
+  expect(sheet.y + sheet.height).toBeCloseTo(844, 0);
+  expect(sheet.height).toBeLessThan(500);
+  await expect(menu.getByRole("link", { name: "Setări" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Tranzacții" })).toHaveCount(0);
+  const handle = menu.locator("[data-menu-drag]");
+  await swipe(handle, 178, sheet.y + 20, 50, sheet.y + 24);
+  await expect(menu).toBeVisible();
+  await swipe(handle, 178, sheet.y + 20, 180, sheet.y + 140);
   await expect(menu).not.toBeVisible();
   await dock.dispatchEvent("touchstart", {
     touches: [{ identifier: 1, clientX: 220, clientY: 797 }],

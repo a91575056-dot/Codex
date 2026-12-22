@@ -33,6 +33,7 @@ import {
   dragAxis,
   dragWithResistance,
   releaseDrag,
+  qualifySheetPull,
   type DragTrack,
 } from "@/lib/swipe-gesture";
 const links = [
@@ -66,6 +67,8 @@ export function Shell({
   const ignoreTapUntil = useRef(0);
   const [open, setOpen] = useState(false);
   const sidebar = useRef<HTMLElement>(null);
+  const mobileHeader = useRef<HTMLDivElement>(null);
+  const skipLink = useRef<HTMLAnchorElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const menuOpener = useRef<HTMLButtonElement | null>(null);
   const background = useRef<HTMLDivElement>(null);
@@ -89,7 +92,6 @@ export function Shell({
     const media = window.matchMedia("(max-width: 640px)");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     let start: DragTrack | null = null;
-    let dropClick = 0;
     const cancel = () => {
       start = null;
       drawer.removeAttribute("data-drawer-dragging");
@@ -97,71 +99,48 @@ export function Shell({
     };
     const begin = (event: TouchEvent) => {
       cancel();
-      dropClick = 0;
       if (
         !media.matches ||
         event.touches.length !== 1 ||
-        document.querySelector("dialog[open]")
-      )
-        return;
-      if (
-        event.target instanceof Element &&
-        event.target.closest(
-          "input,textarea,select,button,[contenteditable],[data-no-swipe]",
-        )
+        !(event.target instanceof Element) ||
+        !event.target.closest("[data-menu-drag]") ||
+        event.target.closest("button")
       )
         return;
       const touch = event.touches[0];
-      const point = beginContentSwipe(
-        touch,
-        Date.now(),
-        window.innerWidth,
-        null,
-      );
-      if (point) start = { ...point, axis: null, finger: touch.identifier };
+      start = {
+        clientX: touch.clientX,
+        clientY: touch.clientY,
+        at: Date.now(),
+        axis: null,
+        finger: touch.identifier,
+      };
     };
     const move = (event: TouchEvent) => {
       if (!start) return;
-      if (
-        event.touches.length !== 1 ||
-        event.touches[0].identifier !== start.finger
-      ) {
-        cancel();
-        return;
-      }
       const touch = event.touches[0];
-      start.axis = dragAxis(start, touch, start.axis);
-      if (start.axis === "y") {
+      if (event.touches.length !== 1 || touch.identifier !== start.finger) {
         cancel();
         return;
       }
-      if (start.axis !== "x" || reduce.matches) return;
+      start.axis = dragAxis(start, touch, start.axis);
+      if (start.axis !== "y" || reduce.matches) return;
       drawer.dataset.drawerDragging = "";
       drawer.style.setProperty(
         "--ft-drawer-drag",
-        Math.min(
-          0,
-          Math.max(-drawer.clientWidth, touch.clientX - start.clientX),
-        ) + "px",
+        Math.max(0, touch.clientY - start.clientY) + "px",
       );
     };
     const end = (event: TouchEvent) => {
       const touch = event.changedTouches[0];
-      const direction =
+      const dismiss =
         start &&
+        start.axis !== "x" &&
         event.changedTouches.length === 1 &&
-        touch.identifier === start.finger
-          ? releaseDrag(start, touch, Date.now(), 68)
-          : null;
-      if (start?.axis === "x" || direction) dropClick = Date.now() + 380;
+        touch.identifier === start.finger &&
+        qualifySheetPull(start, touch, Date.now());
       cancel();
-      if (direction === "left") setOpen(false);
-    };
-    const suppressClick = (event: MouseEvent) => {
-      if (event.detail > 0 && Date.now() < dropClick) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
+      if (dismiss) setOpen(false);
     };
     const resize = () => {
       if (!media.matches) setOpen(false);
@@ -170,7 +149,6 @@ export function Shell({
     drawer.addEventListener("touchmove", move, { passive: true });
     drawer.addEventListener("touchend", end, { passive: true });
     drawer.addEventListener("touchcancel", cancel);
-    drawer.addEventListener("click", suppressClick, true);
     media.addEventListener("change", resize);
     return () => {
       cancel();
@@ -178,7 +156,6 @@ export function Shell({
       drawer.removeEventListener("touchmove", move);
       drawer.removeEventListener("touchend", end);
       drawer.removeEventListener("touchcancel", cancel);
-      drawer.removeEventListener("click", suppressClick, true);
       media.removeEventListener("change", resize);
     };
   }, [open]);
@@ -186,11 +163,15 @@ export function Shell({
     if (!open) return;
     const content = background.current;
     const tabs = bottomBar.current;
+    const header = mobileHeader.current;
+    const skip = skipLink.current;
     const trigger = menuOpener.current ?? menuButton.current;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     if (content) content.inert = true;
     if (tabs) tabs.inert = true;
+    if (header) header.inert = true;
+    if (skip) skip.inert = true;
     sidebar.current?.querySelector<HTMLElement>("button")?.focus();
     const keyboard = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
@@ -216,6 +197,8 @@ export function Shell({
       document.body.style.overflow = previous;
       if (content) content.inert = false;
       if (tabs) tabs.inert = false;
+      if (header) header.inert = false;
+      if (skip) skip.inert = false;
       document.removeEventListener("keydown", keyboard);
       trigger?.focus({ preventScroll: true });
     };
@@ -364,10 +347,11 @@ export function Shell({
   return (
     <>
       <PullToRefresh disabled={open} />
-      <a className="skip-link" href="#main">
+      <a ref={skipLink} className="skip-link" href="#main">
         Sari la conținut
       </a>
       <div
+        ref={mobileHeader}
         className="mobile-bar"
         data-route-back={dockIndex < 0 ? "" : undefined}
         onTouchStart={(e) => dockIndex < 0 && startNav(e, "back")}
@@ -414,13 +398,15 @@ export function Shell({
               setOpen(!open);
             }}
           >
-            {open ? <X /> : <Menu />}
+            <Menu />
           </Button>
         </div>
       </div>
       {open && (
         <button
           className="overlay"
+          tabIndex={-1}
+          aria-hidden="true"
           aria-label="Închide meniul"
           onClick={() => setOpen(false)}
         />
@@ -433,22 +419,22 @@ export function Shell({
         aria-modal={open || undefined}
         aria-label="Meniul FinTrack"
       >
-        <button
-          className="drawer-close"
-          aria-label="Închide meniul"
-          onClick={() => setOpen(false)}
-        >
-          <X size={20} />
-        </button>
+        <div className="ft-more-header" data-menu-drag>
+          <span className="ft-more-handle" aria-hidden="true" />
+          <h2>Mai multe</h2>
+          <button
+            type="button"
+            className="drawer-close"
+            aria-label="Închide meniul"
+            onClick={() => setOpen(false)}
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
         <Link href={prefix || "/"} className="brand">
           <FinTrackMark />
           FinTrack
         </Link>
-        <p className="gesture-hint">Glisează spre stânga pentru a închide</p>
-        <div className="orbit-drawer-theme">
-          <span>Aspect</span>
-          <ThemeControl />
-        </div>
         <nav aria-label="Navigare principală">
           {visibleLinks.map(([href, label, Icon, group], index) => (
             <Fragment key={href}>
@@ -504,7 +490,7 @@ export function Shell({
                     } else window.location.assign(home);
                   } else setOpen(false);
                 }}
-                className={`nav-link ${path === (["/quick-expense", "/transfers", "/debts", "/recurring", "/import", "/iphone"].includes(href) ? href : prefix + (href === "/" ? "" : href) || "/") ? "active" : ""}`}
+                className={`nav-link ${href === "/transfers" || href === "/debts" || href === "/settings" ? "ft-more-link " : ""}${path === (["/quick-expense", "/transfers", "/debts", "/recurring", "/import", "/iphone"].includes(href) ? href : prefix + (href === "/" ? "" : href) || "/") ? "active" : ""}`}
               >
                 <Icon size={19} />
                 {label}
@@ -525,6 +511,10 @@ export function Shell({
             </Fragment>
           ))}
         </nav>
+        <div className="orbit-drawer-theme">
+          <span>Aspect</span>
+          <ThemeControl />
+        </div>
         <div className="sidebar-bottom">
           <div className="profile">
             <span className="avatar">
