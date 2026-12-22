@@ -33,14 +33,15 @@ export function ThemeRuntime() {
     const apply = () => {
       const dark = theme === "dark" || (theme === "system" && media.matches);
       document.documentElement.dataset.theme = dark ? "dark" : "light";
-      document
-        .querySelector('meta[name="theme-color"]')
-        ?.setAttribute(
-          "content",
-          getComputedStyle(document.documentElement)
-            .getPropertyValue("--background")
-            .trim(),
-        );
+      const chromeColor = getComputedStyle(document.documentElement)
+        .getPropertyValue("--surface")
+        .trim();
+      if (chromeColor)
+        document
+          .querySelectorAll('meta[name="theme-color"]')
+          .forEach((meta) => {
+            meta.setAttribute("content", chromeColor);
+          });
     };
     apply();
     media.addEventListener("change", apply);

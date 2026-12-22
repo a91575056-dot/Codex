@@ -174,3 +174,40 @@ test("pull refresh reloads; reselecting Panou returns to the top without a reloa
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   expect(documents).toBe(1);
 });
+
+test("mobile header stays below the safe area and matches the chosen theme", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", {
+    insets: { top: 59 },
+  });
+  await page.goto("/demo");
+  const header = page.locator(".mobile-bar");
+  const mark = header.getByRole("link", { name: "FinTrack" });
+  const menu = header.getByRole("button", { name: "Deschide meniul" });
+  await expect(header).toHaveCSS("padding-top", "79px");
+  await expect
+    .poll(async () => (await mark.boundingBox())?.y ?? 0)
+    .toBeGreaterThanOrEqual(79);
+  await expect
+    .poll(async () => (await menu.boundingBox())?.y ?? 0)
+    .toBeGreaterThanOrEqual(79);
+
+  await menu.click();
+  const drawer = page.getByRole("dialog", { name: "Meniul FinTrack" });
+  for (const [name, color, rgb] of [
+    ["Temă întunecată", "#1a1e30", "rgb(26, 30, 48)"],
+    ["Temă luminoasă", "#fff", "rgb(255, 255, 255)"],
+  ]) {
+    await drawer.getByRole("button", { name, exact: true }).click();
+    await expect(header).toHaveCSS("background-color", rgb);
+    const chromeColors = page.locator('meta[name="theme-color"]');
+    await expect(chromeColors).toHaveCount(2);
+    await expect(chromeColors.first()).toHaveAttribute("content", color);
+    await expect(chromeColors.last()).toHaveAttribute("content", color);
+  }
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+});
