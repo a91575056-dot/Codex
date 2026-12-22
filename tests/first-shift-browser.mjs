@@ -55,6 +55,15 @@ try {
   await startBy("Continuă jocul");
   await startBy("Deschide meniul");
   await p.getByRole("heading", { name: "Meniul jocului" }).waitFor();
+  const menuRows = await p.locator(".menu-hub button").evaluateAll((buttons) =>
+    buttons.map((el) => {
+      const b = el.getBoundingClientRect();
+      return { top: b.top, bottom: b.bottom };
+    }),
+  );
+  assert.ok(
+    menuRows.every((r, i) => i === 0 || r.top >= menuRows[i - 1].bottom),
+  );
   if (process.env.MIEZ_GUIDE_CAPTURE_DIR)
     await p.screenshot({
       path: process.env.MIEZ_GUIDE_CAPTURE_DIR + "/MIEZ-meniu-clar.png",
