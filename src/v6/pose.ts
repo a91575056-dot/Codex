@@ -21,6 +21,18 @@ const wardrobe = [
   ['e3a780', '413224', '466548', '573c34', '', 1.06, 1.032, 0.98, 1.12, 'Locks Canvas Jersey'],
   ['a76848', '30221c', 'f2eadc', '1f2f3d', '884325', 0.996, 0.955, 1.08, 0.97, 'Bob Frames Watch'],
 ] as const
+// The studio cast uses visibly different shapes and aprons, not palette swaps.
+const studioCast = [
+  ['b67f61', '302219', 'ded3bd', '35382e', '364c3b', 1.055, 0.99, 0.97, 0.98, 'Locks'],
+  ['bd8968', '33291f', 'b4a78d', '2b3230', '3d4a58', 0.933, 0.98, 1.18, 0.88, 'Bun'],
+  ['ce9e7e', '432b23', 'a06150', '2c302b', 'c1aa86', 1.034, 0.86, 0.91, 0.83, 'Bob'],
+  ['b5896e', '77716c', '454947', '60564b', '', 1.003, 1.05, 1.15, 1.13, 'Beard Frames Scarf'],
+  ['a66b4d', '2c211a', '646b58', '403b39', '', 0.971, 0.96, 0.99, 0.92, 'Curls'],
+  ['dcab8a', '734736', '6c5146', '313b3e', '', 1.04, 0.91, 0.94, 1.0, 'Locks'],
+  ['79523f', '211914', 'c6bd9e', '444e47', '', 0.957, 1.04, 1.05, 0.97, 'Bun'],
+] as const
+const wardrobeFor = (id: number) =>
+  id >= 40 && id < 47 ? studioCast[id - 40] : wardrobe[indexOf(id)]
 const indexOf = (i: number) =>
   i >= 10 && i < 34
     ? [0, 1, 2, 3, 6, 7][Math.floor((i - 10) / 4)]
@@ -41,9 +53,11 @@ const accessories = [
   'Watch',
 ]
 export function styleHuman(root: Object3D, variant: number) {
-  const [Skin, Hair, Shirt, Pants, originalBib, h, w, , , picks] = wardrobe[indexOf(variant)]
+  const [Skin, Hair, Shirt, Pants, originalBib, h, w, , , picks] = wardrobeFor(variant)
   const Bib =
-    variant >= 10 ? ['214c43', '95432e', '253c60', '543125'][(variant - 10) % 4] : originalBib
+    variant >= 10 && variant < 34
+      ? ['214c43', '95432e', '253c60', '543125'][(variant - 10) % 4]
+      : originalBib
   const worn = picks.split(' ')
   const palette: Record<string, string> = {
     Skin,
@@ -55,6 +69,9 @@ export function styleHuman(root: Object3D, variant: number) {
     Beard: Hair,
     Locks: Hair,
     Curls: Hair,
+    ...(variant >= 40 && variant <= 46
+      ? { Strap: Bib || Shirt, Scarf: variant === 43 ? '686a5e' : Shirt }
+      : {}),
     Bob: Hair,
     Jersey: Shirt,
     Leather: worn.includes('Jersey') ? 'dad5bf' : variant % 2 ? '4a3228' : '633e2a',
@@ -96,7 +113,7 @@ export function tailor(
   tag: string,
   color: Color,
 ): Float32Array {
-  const [, , , , , , , waist, jaw] = wardrobe[indexOf(variant)]
+  const [, , , , , , , waist, jaw] = wardrobeFor(variant)
   const p = geo.getAttribute('position')
   const result = new Float32Array(p.count * 3)
   for (let i = 0; i < p.count; i++) {
@@ -104,6 +121,11 @@ export function tailor(
       y = p.getY(i),
       z = p.getZ(i)
     const face = y > 1.5 && Math.abs(x) < 0.116 && tag !== 'Scarf'
+    // The two studio workers wear aprons of different lengths. Preserve the existing skin weights.
+    if (variant >= 40 && variant <= 42 && (tag === 'Bib' || tag === 'Strap') && y < 1.1) {
+      const hem = variant === 42 ? 0.67 : variant === 41 ? 1.22 : 1.09
+      p.setY(i, 1.1 - (1.1 - y) * hem)
+    }
     if (face) {
       const chin = Math.max(0, 1 - Math.abs(y - 1.558) / 0.113)
       const brow = Math.max(0, 1 - Math.abs(y - 1.652) / 0.07)

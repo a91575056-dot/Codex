@@ -1148,3 +1148,14 @@ body[data-design="D"] dialog {
   box-shadow: 0 16px 64px #14241c85;
   color: #293a30;
 }
+
+.cast-portrait main,
+.cast-portrait footer,
+.cast-portrait .goal,
+.cast-portrait header [data-id="journal"],
+.cast-portrait header [data-id="ledger"] {
+  visibility: hidden;
+}
+.cast-portrait canvas {
+  top: 0;
+}

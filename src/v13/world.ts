@@ -108,10 +108,30 @@ export async function world(
     }
   }
   const actors: (Actor | Doll)[] = [];
-  function actor(i: number) {
-    if (!actors[i]) {
-      actors[i] = rig ? new Actor(rig[0], i, rig[1]) : new Doll(i);
-      const root = actors[i].root;
+  function actor(i: number, stationId?: number) {
+    const idx = studio && stationId !== undefined ? 15 + stationId : i;
+    if (!actors[idx]) {
+      const costume = !studio
+        ? i
+        : stationId !== undefined
+          ? stationId === 2
+            ? 41
+            : stationId === 3 || stationId === 4
+              ? 42
+              : stationId % 2
+                ? 41
+                : 42
+          : i === 0
+            ? 40
+            : i === 8
+              ? 43
+              : i === 7
+                ? 44
+                : i === 10
+                  ? 45
+                  : 46;
+      actors[idx] = rig ? new Actor(rig[0], i, rig[1], costume) : new Doll(i);
+      const root = actors[idx].root;
       if (rig) root.scale.setScalar(design === "A" ? 0.94 : 1.24);
       if (i === 0 && rig && !studio) {
         const toque = kit.scene.getObjectByName("Toque")!.clone();
@@ -120,9 +140,13 @@ export async function world(
       }
       scene.add(root);
     }
-    return actors[i];
+    return actors[idx];
   }
-  actor(0);
+  actor(0).root.traverse((o) => o.layers.enable(1));
+  scene.traverse((o) => {
+    if (o instanceof T.Light) o.layers.enable(1);
+  });
+  camera.layers.enable(1);
   let half = 3.5,
     boxes: Box[] = [],
     targets: Pt[] = [],
@@ -132,7 +156,8 @@ export async function world(
     goal = -1,
     gesture = 0,
     place = -1,
-    cinema = false;
+    cinema = false,
+    closeView = false;
 
   if (studio) {
     sun.position.set(-5, 9, 6);
@@ -994,7 +1019,7 @@ export async function world(
         selected === 1 ? "mix" : selected === 2 ? "bake" : "serve";
     actor(0).sync(player, dt, venue === 1 ? -1 : g.recipe);
     workers.forEach(({ w, id }, j) => {
-      const a = actor(j + 1);
+      const a = actor(j + 1, !venue ? id : undefined);
       w.motion = venue
         ? "serve"
         : trained(g, id) && g.jobs[id] > g.time
@@ -1074,19 +1099,26 @@ export async function world(
       });
     }
     marker.visible = player.walking && !cinema;
-    const a = angle + (cinema ? 0.23 * Math.sin(t * 0.00034) : 0);
+    const a = closeView
+      ? player.yaw + 0.23
+      : angle + (cinema ? 0.23 * Math.sin(t * 0.00034) : 0);
+    const elevation = closeView ? 0.19 : pitch;
     scale = T.MathUtils.lerp(scale, zoom, Math.min(1, dt * 8));
-    const radius = Math.max(9.8, 6.58 / camera.aspect / 0.72) / scale;
+    const radius = closeView
+      ? Math.max(4.5, 2.1 / camera.aspect) / scale
+      : Math.max(9.8, 6.58 / camera.aspect / 0.72) / scale;
     const follow = half > 4 ? 0.84 : 0.38;
     focus.lerp(
-      target.set(panX + player.x * follow, 0.83, panZ + player.z * 0.44),
+      closeView
+        ? target.set(player.x, 1.02, player.z)
+        : target.set(panX + player.x * follow, 0.83, panZ + player.z * 0.44),
       Math.min(1, dt * 6),
     );
     camera.position
       .set(
-        Math.sin(a) * Math.cos(pitch),
-        Math.sin(pitch),
-        Math.cos(a) * Math.cos(pitch),
+        Math.sin(a) * Math.cos(elevation),
+        Math.sin(elevation),
+        Math.cos(a) * Math.cos(elevation),
       )
       .multiplyScalar(radius)
       .add(focus);
@@ -1227,6 +1259,15 @@ export async function world(
     film: (v: boolean) => {
       cinema = v;
       resize();
+    },
+    portrait: (on: boolean) => {
+      closeView = on;
+      camera.layers.set(on ? 1 : 0);
+      if (!on) camera.layers.enable(1);
+      if (on) {
+        zoom = 1;
+        panX = panZ = 0;
+      }
     },
     play: () => (gesture = performance.now() + 1100),
     near: (i: number) => selected === i,

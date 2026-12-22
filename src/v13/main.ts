@@ -89,7 +89,8 @@ let loc = 0,
   en = getSetting("lang8") === "en",
   sound = getSetting("snd8") !== "off",
   panel = "",
-  film = false;
+  film = false,
+  portrait = false;
 let view: Awaited<ReturnType<typeof world>> | undefined;
 const tr = (ro: string, eng: string) => (en ? eng : ro);
 const icon = (i: typeof Wheat) => createElement(i).outerHTML;
@@ -798,6 +799,12 @@ function menu() {
     html =
       button("lang", tr("English", "Română")) +
       button("sound", tr("Sunet", "Sound") + (sound ? " ✓" : " ×")) +
+      button(
+        "portrait",
+        portrait
+          ? tr("Înapoi la camera de joc", "Back to game camera")
+          : tr("Brutar · prim-plan", "Baker · close-up"),
+      ) +
       button(
         "film",
         tr("Cinematic · atinge pentru a ieși", "Cinematic · tap to exit"),
@@ -1637,6 +1644,18 @@ document.onclick = (e) => {
   } else if (key === "sound") {
     sound = !sound;
     setSetting("snd8", sound ? "on" : "off");
+  } else if (key === "portrait") {
+    close();
+    portrait = !portrait;
+    view?.portrait(portrait);
+    document.body.classList.toggle("cast-portrait", portrait);
+    if (portrait)
+      notify(
+        tr(
+          "Setări → Înapoi la camera de joc",
+          "Settings → Back to game camera",
+        ),
+      );
   } else if (key === "film") {
     close();
     film = true;

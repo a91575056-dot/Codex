@@ -21,7 +21,10 @@ function contact() {
     depthWrite: false,
   })
 }
-const cloth = new T.MeshStandardMaterial({ roughness: 0.75, vertexColors: true })
+const cloth = new T.MeshStandardMaterial({
+  roughness: 0.75,
+  vertexColors: true,
+})
 const contactMat = contact(),
   quad = new T.PlaneGeometry(1.08, 0.82)
 const shapes = new Map<number, T.BufferGeometry>()
@@ -170,10 +173,93 @@ const cupGeo = new T.LatheGeometry(
 const cupMat = new T.MeshStandardMaterial({ color: 0xf8e5be, roughness: 0.36 })
 export type Gesture = 'look' | 'talk' | 'cheer'
 
-const breadMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.86 })
+const breadMat = new T.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.86,
+})
 const pinMat = new T.MeshStandardMaterial({ color: 0xcd8a50 })
-const panMat = new T.MeshStandardMaterial({ color: 0x343b39, metalness: 0.76, roughness: 0.39 })
+const panMat = new T.MeshStandardMaterial({
+  color: 0x343b39,
+  metalness: 0.76,
+  roughness: 0.39,
+})
 const panGeo = new T.BoxGeometry(0.4, 0.021, 0.35)
+// Baked garment/accessory silhouettes are parented to the existing animation rig.
+const accessoryMaterials = new Map<number, T.MeshStandardMaterial>()
+function detail(
+  parent: T.Object3D | undefined,
+  geo: T.BufferGeometry,
+  color: number,
+  p: number[],
+  rot = 0,
+) {
+  if (!parent) {
+    geo.dispose()
+    return
+  }
+  let m = accessoryMaterials.get(color)
+  if (!m) {
+    m = new T.MeshStandardMaterial({ color, roughness: 0.88 })
+    accessoryMaterials.set(color, m)
+  }
+  const mesh = new T.Mesh(geo, m)
+  mesh.position.set(p[0], p[1], p[2])
+  mesh.rotation.z = rot
+  parent.add(mesh)
+}
+function makeStudioDetails(model: T.Object3D, costume: number) {
+  const head = model.getObjectByName('Head'),
+    chest = model.getObjectByName('Chest')
+  if (costume === 40 || costume === 42) {
+    // Contrasting rolled canvas and a baker's towel / kraft pouch, not a mascot hat.
+    if (costume === 40) {
+      detail(chest, new T.BoxGeometry(0.125, 0.205, 0.024), 0xc0af94, [0.155, -0.32, 0.146], 0.12)
+      detail(chest, new T.BoxGeometry(0.104, 0.013, 0.026), 0x6a5844, [0.15, -0.39, 0.146], 0.12)
+    } else {
+      detail(chest, new T.BoxGeometry(0.099, 0.112, 0.026), 0xb99a6f, [0.134, -0.268, 0.14], -0.07)
+    }
+  }
+  if (costume === 41) {
+    detail(
+      head,
+      new T.SphereGeometry(1, 14, 9).scale(0.108, 0.042, 0.109),
+      0xb1a185,
+      [0, 0.134, -0.014],
+    )
+    detail(head, new T.BoxGeometry(0.045, 0.102, 0.036), 0xa28b71, [0.075, 0.075, -0.088], -0.31)
+    for (const side of ['L', 'R']) {
+      const hand = model.getObjectByName('Hand' + side)
+      detail(
+        hand,
+        new T.SphereGeometry(1, 12, 9).scale(0.058, 0.09, 0.041),
+        0x79543c,
+        [0, -0.041, 0],
+      )
+      detail(hand, new T.CylinderGeometry(0.052, 0.056, 0.074, 12), 0x574333, [0, 0.029, 0])
+    }
+  }
+  if (costume === 43 || costume === 44) {
+    if (costume === 43) {
+      detail(
+        head,
+        new T.SphereGeometry(1, 14, 10).scale(0.106, 0.095, 0.117),
+        0x555852,
+        [0, 0.125, -0.015],
+      )
+      detail(head, new T.CylinderGeometry(0.107, 0.11, 0.031, 18), 0x444841, [0, 0.094, -0.017])
+    }
+    const hand = model.getObjectByName('HandL')
+    detail(
+      hand,
+      new T.BoxGeometry(0.177, 0.224, 0.075),
+      costume === 43 ? 0x3b5264 : 0xa49263,
+      [0, -0.21, 0.016],
+      -0.11,
+    )
+    for (const x of [-0.055, 0.055])
+      detail(hand, new T.BoxGeometry(0.016, 0.091, 0.029), 0x625f50, [x, -0.087, 0.024], -0.11)
+  }
+}
 export class Actor {
   root = new T.Group()
   model: T.Object3D
@@ -190,15 +276,19 @@ export class Actor {
   private center = new T.Vector3()
   private skin?: T.SkinnedMesh
   private far = false
+  private costume: number
   private cup = new T.Mesh(cupGeo, cupMat)
   constructor(
     gltf: GLTF,
     private variant: number,
     private street: GLTF,
+    costume = variant,
   ) {
+    this.costume = costume
     const human = (this.model = clone(gltf.scene))
-    styleHuman(human, variant)
-    this.skin = fitCostume(human, variant)
+    styleHuman(human, costume)
+    this.skin = fitCostume(human, costume)
+    if (costume >= 40 && costume <= 46) makeStudioDetails(human, costume)
     const shadow = new T.Mesh(quad, contactMat)
     shadow.rotation.x = -Math.PI / 2
     shadow.position.y = 0.016
@@ -208,7 +298,7 @@ export class Actor {
     this.pin.rotation.z = Math.PI / 2
     this.loaf.position.y = 0.083
     this.tool.add(this.loaf, this.pin, this.pan, this.cup)
-    if (variant < 3 || variant >= 9) this.root.add(this.tool)
+    if (variant < 3 || variant >= 9 || (costume >= 40 && costume <= 42)) this.root.add(this.tool)
     this.mixer = new T.AnimationMixer(human)
     for (const clip of gltf.animations) this.clips.set(clip.name, this.mixer.clipAction(clip))
     this.pose('idle')
@@ -228,7 +318,8 @@ export class Actor {
     this.cup.visible = barista && name === 'serve'
     this.pin.visible = name === 'mix'
     this.pan.visible = name === 'bake'
-    this.tool.visible = this.loaf.visible || this.pin.visible || this.pan.visible || this.cup.visible
+    this.tool.visible =
+      this.loaf.visible || this.pin.visible || this.pan.visible || this.cup.visible
     this.root.userData.pose = name
   }
   // A two-handed tray stays level while the wrists roll. Use palm centres
@@ -255,16 +346,17 @@ export class Actor {
   private pendingTime = 0
   private reduced = false
   sync(w: Walker, dt: number, product?: number, gesture?: Gesture, floorY = 0, distanceSq = 0) {
-    if (product !== undefined && productsInHand[product]) this.loaf.geometry = productsInHand[product]
+    if (product !== undefined && productsInHand[product])
+      this.loaf.geometry = productsInHand[product]
     // The alternate mesh has matching joints and inverse bind matrices.
     // Swap only geometry, preserving mixer time, held props and foot phase.
     const distant = distanceSq > (this.far ? 8 * 8 : 10 * 10)
     if (this.skin && distant !== this.far) {
-      const key = this.variant + (distant ? 100 : 0)
+      const key = this.costume + (distant ? 100 : 0)
       if (distant && !shapes.has(key)) {
         const lod = clone(this.street.scene)
-        styleHuman(lod, this.variant)
-        fitCostume(lod, this.variant, key)
+        styleHuman(lod, this.costume)
+        fitCostume(lod, this.costume, key)
       }
       const shape = shapes.get(key)
       if (shape) {
